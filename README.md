@@ -6,7 +6,7 @@ The site is personal to me. I want it to show the choices behind the work, not j
 
 [View the portfolio](https://jesse-greenough-portfolio.vercel.app/) · [Browse my GitHub](https://github.com/GreenJ84)
 
-![Portfolio home page](public/projectImages/myPortfolio.png)
+![Portfolio homepage with a Rust-focused introduction, project links, and portrait](public/projectImages/myPortfolio.png)
 
 ## Site and application
 
