@@ -3,26 +3,18 @@ export interface BaseItem {
   id?: string;
   title: string;
   brief: string;
-  image_url: string;
 }
 
 export type PortfolioData = Project | Certification | Education | Work | Skill | Resume;
 
 export interface Resume extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> job_title
-  // brief: string; -> view
-  // image_url: string; -> image
-  download: string;
+  document: string;
+  previewImage?: string;
   categories: string[];
 }
 
-// TODO: Fix
 export interface Skill extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> name
-  // brief: string; -> issuer
-  // image_url: string; -> icon_key
+  iconKey: string;
   category: string;
   name: string;
   rating: number;
@@ -32,10 +24,7 @@ export interface Skill extends BaseItem {
 
 
 export interface Project extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> name
-  // brief: string; -> brief
-  // image_url: string; -> image_path
+  image: string;
   description: string;
   priority: number;
   date: string;
@@ -46,22 +35,17 @@ export interface Project extends BaseItem {
 }
 
 export interface Certification extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> title
-  // brief: string; -> issuer
-  // image_url: string; -> image_path
+  image?: string;
+  verificationUrl: string;
+  document?: string;
   description: string;
   priority: number;
   date: string;
-  url: string;
   techs: string[];
 }
 
 export interface Education extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> program_name
-  // brief: string; -> school_name
-  // image_url: string; -> image_path
+  logo?: string;
   description: string;
   url: string;
   start_date: Date;
@@ -70,10 +54,7 @@ export interface Education extends BaseItem {
 }
 
 export interface Work extends BaseItem {
-  // id?: string; -> send vs receive
-  // title: string; -> position
-  // brief: string; -> company
-  // image_url: string; -> logo of the company
+  logo?: string;
   primary: boolean;
   location: string;
   start_date: string;

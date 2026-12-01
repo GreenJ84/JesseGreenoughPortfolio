@@ -22,7 +22,7 @@ export const educationRecordDTO = educationDTO;
 export type EducationDraft = Omit<EducationDTO, 'id' | 'start_date' | 'end_date'> & { id?: string; start_month: string; end_month: string };
 export function educationDraft(initial?: EducationDTO): EducationDraft {
   return {
-    id: initial?.id, title: initial?.title ?? '', brief: initial?.brief ?? '', description: initial?.description ?? '', image_url: initial?.image_url ?? '', url: initial?.url ?? '', details: initial?.details ?? [],
+    id: initial?.id, title: initial?.title ?? '', brief: initial?.brief ?? '', description: initial?.description ?? '', logo: initial?.logo ?? '', url: initial?.url ?? '', details: initial?.details ?? [],
     start_month: initial ? dateOnly(initial.start_date).slice(0, 7) : '',
     end_month: initial?.end_date ? dateOnly(initial.end_date).slice(0, 7) : '',
   };

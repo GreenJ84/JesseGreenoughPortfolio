@@ -86,20 +86,20 @@ const ResumeClient = ({ resumeData, total, categoryData }: resumeProps) => {
             </button>
           </div>
         </div>
-        <Image
+        {current.previewImage && <Image
           id="resumeImage"
-          src={current.image_url}
+          src={current.previewImage}
           alt={`Preview of resume ${resNum + 1}`}
           width={800}
           height={1400}
           priority={resNum === 0}
-        />
+        />}
       </section>
 
       <ButtonGroup
         section="bottom"
-        download={current.download}
-        view={current.brief}
+        download={`/api/documents/${current.document}?download=1`}
+        view={`/api/documents/${current.document}`}
       />
       </>}
     </>

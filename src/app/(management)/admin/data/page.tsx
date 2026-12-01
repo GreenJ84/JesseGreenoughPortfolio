@@ -6,6 +6,8 @@ import Link from 'next/link';
 import css from './Data.module.css';
 
 const cards = [
+	{ label: 'PDF library', description: 'Upload, review, rename, and remove unlinked PDF documents.', href: '/admin/data/documents', type: 'documents', icon: '🗂️' },
+	{ label: 'Resumes', description: 'Manage resume PDFs, previews, and versions.', href: '/admin/data/resumes', type: 'resume', icon: '📄' },
 	{
 		label: 'Skills',
 		description: 'Manage skill ratings, icons, visibility, and display order.',

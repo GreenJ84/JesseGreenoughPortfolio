@@ -19,7 +19,7 @@ export default async function HomeSkills() {
       <div className={css.skillTrack}>
         {[0, 1].map(copy => <ul key={copy} aria-hidden={copy === 1}>
           {languages.map(skill => {
-            const Icon = getSkillIcon(skill.image_url);
+            const Icon = getSkillIcon(skill.iconKey);
             return <li key={skill.title}><Icon aria-hidden="true" /><span>{skill.title}</span></li>;
           })}
         </ul>)}

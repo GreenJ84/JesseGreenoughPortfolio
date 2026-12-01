@@ -8,6 +8,8 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw Error('S
     ['/admin/login', 200, 'Admin Login'],
     ['/admin/data', 307, null],
     ['/api/projects?offset=-1', 400, null],
+    ['/api/health', 200, 'ok'],
+    ['/api/admin/documents', 401, null],
   ];
   for (const [path, status, text] of cases) {
     const response = await fetch(new URL(path, base), { redirect: 'manual' });
@@ -23,4 +25,13 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw Error('S
   }
   const response = await fetch(new URL('/admin/data', base), { redirect: 'manual' });
   assert.equal(new URL(response.headers.get('location'), base).pathname, '/admin/login');
+  const resumes = await fetch(new URL('/api/resumes', base)).then(reply => reply.json());
+  assert.ok(resumes[0]?.document, 'Fixture resume must link a document');
+  const pdf = await fetch(new URL(`/api/documents/${resumes[0].document}`, base));
+  assert.equal(pdf.status, 200, 'Resume PDF must be downloadable');
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.equal((await pdf.arrayBuffer()).byteLength > 1000, true);
+  const preview = await fetch(new URL(`/api/documents/${resumes[0].document}/preview`, base));
+  assert.equal(preview.status, 200, 'Resume preview must be available');
+  assert.equal(preview.headers.get('content-type'), 'image/webp');
 })().catch(error => { console.error(error); process.exitCode = 1; });

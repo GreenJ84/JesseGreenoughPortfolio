@@ -21,7 +21,13 @@
     "data:preview": "node migration/migrate-portfolio.cjs --plan",
     "data:copy": "node migration/migrate-portfolio.cjs --apply",
     "data:verify": "node migration/migrate-portfolio.cjs --verify",
-    "test:passkeys": "node scripts/check-owner-passkeys.cjs"
+    "test:passkeys": "node scripts/check-owner-passkeys.cjs",
+    "documents:plan": "node migration/upgrade-documents.cjs --plan",
+    "documents:apply": "node migration/upgrade-documents.cjs --apply",
+    "documents:verify": "node migration/upgrade-documents.cjs --verify",
+    "documents:finalize": "node migration/upgrade-documents.cjs --finalize",
+    "data:audit": "node migration/verify-snapshot-cleanup.cjs --audit",
+    "data:snapshot": "node migration/verify-snapshot-cleanup.cjs --snapshot"
   },
   "dependencies": {
     "@simplewebauthn/browser": "14.0.0",
@@ -32,6 +38,7 @@
     "mongodb": "6.22.0",
     "next": "16.4.6",
     "nodemailer": "10.6.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-icons": "^4.7.1",
@@ -39,6 +46,7 @@
     "typescript": "5.9.3"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@next/bundle-analyzer": "16.4.6",
     "@types/lodash": "^4.14.200",
     "@types/node": "22.20.5",

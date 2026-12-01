@@ -4,7 +4,7 @@ const { loadSource, sourcePath } = require('./security-harness.cjs');
 
 const catalog = loadSource()('src/app/_lib/skillCatalog.ts');
 const validation = loadSource()('src/app/_security/validation.ts');
-const rust = { title: 'Rust', name: 'Rust', brief: '', image_url: 'Rust', category: 'languages', rating: 4, sortOrder: 0, visible: true };
+const rust = { title: 'Rust', name: 'Rust', brief: '', iconKey: 'Rust', category: 'languages', rating: 4, sortOrder: 0, visible: true };
 
 test('skill presentation metadata provides categories and renderable icon keys without a seed', () => {
   assert.ok(catalog.skillCategories.includes('languages'));
@@ -15,7 +15,7 @@ test('skill presentation metadata provides categories and renderable icon keys w
 
 test('skill input enforces category, icon, rating, visibility and order', () => {
   assert.equal(validation.skillInput(rust).name, rust.name);
-  for (const changes of [{ rating: 0 }, { rating: 2.5 }, { rating: 6 }, { category: 'admin' }, { image_url: '__proto__' }, { visible: 'true' }, { sortOrder: -1 }, { title: '' }]) {
+  for (const changes of [{ rating: 0 }, { rating: 2.5 }, { rating: 6 }, { category: 'admin' }, { iconKey: '__proto__' }, { visible: 'true' }, { sortOrder: -1 }, { title: '' }]) {
     assert.throws(() => validation.skillInput({ ...rust, ...changes }));
   }
   const allowed = validation.skillInput({ ...rust, role: 'admin', _id: 'bad' });

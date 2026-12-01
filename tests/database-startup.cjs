@@ -60,10 +60,11 @@ test('explicit development database configuration is respected', () => {
   assert.equal(runtime.load().DB.client.uri, 'mongodb://example.test:27017');
 });
 
-test('database name follows DB_CONN_STRING while production rejects development names', () => {
+test('local production builds may use development copies while Vercel production rejects them', () => {
   const name = 'PersonalPortfolioDev_20261123_b2704083';
   assert.equal(databaseRuntime({ NODE_ENV: 'development', DB_CONN_STRING: `mongodb://localhost:27017/${name}` }).load().DB.name, name);
-  assert.throws(() => databaseRuntime({ NODE_ENV: 'production', DB_CONN_STRING: `mongodb://example.test:27017/${name}` }).load(), /Production must use/);
+  assert.equal(databaseRuntime({ NODE_ENV: 'production', DB_CONN_STRING: `mongodb://localhost:27017/${name}` }).load().DB.name, name);
+  assert.throws(() => databaseRuntime({ NODE_ENV: 'production', VERCEL_ENV: 'production', DB_CONN_STRING: `mongodb://example.test:27017/${name}` }).load(), /Production must use/);
 });
 
 test('production requires explicit database configuration before creating a client', () => {

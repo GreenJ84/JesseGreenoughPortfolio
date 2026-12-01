@@ -29,7 +29,7 @@ export default function WorkForm({
     initial ?? {
       title: '',
       brief: '',
-      image_url: '',
+      logo: '',
       location: '',
       start_date: '',
       primary: category === 'primary',
@@ -86,7 +86,7 @@ export default function WorkForm({
         Position*
         <input className={css.formInput} name="title" value={form.title} onChange={handleChange} required />
       </label>
-      <MediaPicker label="Company logo" value={form.image_url} onChange={image_url => setForm(previous => ({ ...previous, image_url }))} onBusyChange={setMediaBusy} />
+      <MediaPicker label="Company logo" value={form.logo ?? ''} onChange={logo => setForm(previous => ({ ...previous, logo }))} onBusyChange={setMediaBusy} />
       <label className={css.formLabel}>
         Location*
         <input className={css.formInput} name="location" value={form.location} onChange={handleChange} required />

@@ -52,6 +52,7 @@ const nextConfig = {
     localPatterns: [
       { pathname: '/assets/**', search: '' },
       { pathname: '/projectImages/**', search: '' },
+      { pathname: '/api/documents/*/preview', search: '' },
       { pathname: '/_next/static/media/**', search: '' },
     ],
     remotePatterns: [

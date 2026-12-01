@@ -1,0 +1,67 @@
+import 'server-only';
+import { createHash, randomUUID } from 'node:crypto';
+import { Binary } from 'mongodb';
+import { DB, DB_INFO } from '../_utils/Database';
+import { documentId, ValidationError } from '../_security/validation';
+
+// Keep PDF + preview + multipart framing below Vercel's default 4.5 MB limit.
+export const MAX_PDF_BYTES = 3 * 1024 * 1024;
+export interface PdfDocument {
+  _id: string;
+  filename: string;
+  mimeType: 'application/pdf';
+  size: number;
+  sha256: string;
+  data: Binary;
+  preview?: Binary;
+  previewMime?: 'image/webp';
+  createdAt: Date;
+}
+const documents = DB.collection<PdfDocument>(DB_INFO.collections.PDF);
+let digestIndex: Promise<string> | undefined;
+
+export function validPdf(bytes: Buffer) {
+  if (!bytes.length || bytes.length > MAX_PDF_BYTES || !bytes.subarray(0, 8).toString('latin1').startsWith('%PDF-') || !bytes.subarray(-2048).toString('latin1').includes('%%EOF')) throw new ValidationError('Choose a valid PDF under 3 MB');
+}
+export async function savePdf(bytes: Buffer, filename: string, preview?: Buffer) {
+  validPdf(bytes);
+  const safeName = filename.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120);
+  if (!safeName.toLowerCase().endsWith('.pdf')) throw new ValidationError('PDF filename is required');
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  if (!digestIndex) digestIndex = documents.createIndex({ sha256: 1 }, { unique: true }).catch(error => { digestIndex = undefined; throw error; });
+  await digestIndex;
+  if (preview && (preview.length > 1024 * 1024 || preview.subarray(0, 3).toString('hex') !== 'ffd8ff')) throw new ValidationError('Invalid JPEG preview');
+  const previewBytes = preview ? await import('sharp').then(({ default: sharp }) => sharp(preview, { limitInputPixels: 12_000_000 }).resize({ width: 900, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()) : undefined;
+  const existing = await documents.findOne({ sha256 }, { projection: { _id: 1 } });
+  if (existing) {
+    if (previewBytes) await documents.updateOne({ _id: existing._id, preview: { $exists: false } }, { $set: { preview: new Binary(previewBytes), previewMime: 'image/webp' } });
+    return existing._id;
+  }
+  const _id = randomUUID();
+  try { await documents.insertOne({ _id, filename: safeName, mimeType: 'application/pdf', size: bytes.length, sha256, data: new Binary(bytes), ...(previewBytes ? { preview: new Binary(previewBytes), previewMime: 'image/webp' as const } : {}), createdAt: new Date() }); }
+  catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
+    const match = await documents.findOne({ sha256 }, { projection: { _id: 1 } });
+    if (!match) throw error;
+    return match._id;
+  }
+  return _id;
+}
+export async function getPdf(id: string) { return documents.findOne({ _id: documentId(id) }, { projection: { preview: 0, previewMime: 0 } }); }
+export async function getPdfPreview(id: string) { return documents.findOne({ _id: documentId(id) }, { projection: { preview: 1, previewMime: 1 } }); }
+export async function pdfExists(id: string) { return Boolean(await documents.findOne({ _id: documentId(id) }, { projection: { _id: 1 } })); }
+export async function renamePdf(id: string, filename: string) {
+  const safeName = filename.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120);
+  if (!safeName.toLowerCase().endsWith('.pdf') || safeName.length < 5) throw new ValidationError('Enter a PDF filename');
+  return documents.updateOne({ _id: documentId(id) }, { $set: { filename: safeName } });
+}
+export async function listPdfs() { return documents.find({}, { projection: { data: 0, preview: 0 } }).sort({ createdAt: -1 }).toArray(); }
+export async function deletePdf(id: string) {
+  const _id = documentId(id);
+  const [resume, cert] = await Promise.all([
+    DB.collection(DB_INFO.collections.RES).findOne({ document: _id }, { projection: { _id: 1 } }),
+    DB.collection(DB_INFO.collections.CERT).findOne({ document: _id }, { projection: { _id: 1 } }),
+  ]);
+  if (resume || cert) throw new ValidationError('This PDF is linked to a resource');
+  return documents.deleteOne({ _id });
+}

@@ -6,8 +6,8 @@ import { skillIconRegistry } from '@/app/_lib/skillCatalog';
 
 const css = require("./Skill.module.css");
 
-const TechnicalSkill = ({title, rating, image_url}: Skill) => {
-  const Icon = Object.hasOwn(skillIconRegistry, image_url) ? skillIconRegistry[image_url] : skillIconRegistry.General;
+const TechnicalSkill = ({title, rating, iconKey}: Skill) => {
+  const Icon = Object.hasOwn(skillIconRegistry, iconKey) ? skillIconRegistry[iconKey] : skillIconRegistry.General;
 
   return (
     <li className={css.skillContainer}>
