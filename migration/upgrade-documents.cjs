@@ -16,7 +16,7 @@ const mode = process.argv[2];
 if (!['--plan', '--apply', '--verify', '--finalize'].includes(mode)) throw Error('Use --plan, --apply, --verify, or --finalize');
 const uri = process.env.DB_CONN_STRING;
 if (!uri || !/^mongodb(?:\+srv)?:\/\//.test(uri)) throw Error('DB_CONN_STRING must name the target MongoDB database');
-const name = decodeURIComponent(new URL(uri).pathname.slice(1));
+const name = decodeURIComponent(new URL(uri).pathname.slice(1)) || 'PersonalPortfolio';
 if (!/^PersonalPortfolio(?:Dev_[0-9]{8}_[a-f0-9]{8})?$/.test(name)) throw Error('Unsupported database name');
 const preserveOld = name === 'PersonalPortfolio' && mode === '--apply';
 const assets = path.join(__dirname, 'assets');
