@@ -30,7 +30,7 @@ npm run data:snapshot
 
 ## Production switch
 
-Run the same document plan, apply, and verify commands with `DB_CONN_STRING` pointing to production. Production apply is additive: it retains old resource fields while the deployed application still uses them. Do not run the old `data:copy` command over upgraded canonical collections.
+Run the same document plan, apply, and verify commands with `DB_CONN_STRING` pointing to production. Production apply is additive: it retains old resource fields while the deployed application still uses them. Take a `data:snapshot` archive immediately after verification; it includes both canonical and legacy collections. Do not run the old `data:copy` command over upgraded canonical collections.
 
 After the new application deployment passes route, PDF, preview, admin, health, and metrics checks, run `npm run documents:finalize` to remove old resource fields. Then run `npm run documents:verify`, `npm run data:audit`, and `npm run data:snapshot` again. Review the archive and record counts before calling:
 
