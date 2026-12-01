@@ -43,14 +43,18 @@ jobs:
         run: npm run lint
       - name: Run application and security tests
         run: npm test
+      - name: Audit locked npm dependencies
+        run: npm audit --audit-level=high
       - name: Install Chromium and browser system dependencies
         run: npx playwright install --with-deps chromium
+      # The application build must not read portfolio records. Seed data only
+      # after compilation, when the runtime and browser smoke checks need it.
+      - name: Build the standalone Next.js application
+        run: npm run build
       - name: Seed disposable browser fixture
         run: node scripts/seed-ci-portfolio.cjs
         env:
           PORTFOLIO_CI_FIXTURE: '1'
-      - name: Build the standalone Next.js application
-        run: npm run build
       # Exercise the standalone output, then collect browser, accessibility,
       # performance, and database evidence against the disposable fixture.
       - name: Check routes, browser UX, accessibility, and performance
