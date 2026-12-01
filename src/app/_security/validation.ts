@@ -1,4 +1,4 @@
-import type { Certification, Education, Project, Work, Skill } from '../_lib/_types';
+import type { Certification, Education, Project, Work, Skill, Resume } from '../_lib/_types';
 import { skillCategories, skillIconKeys } from '../_lib/skillCatalog';
 
 export class ValidationError extends Error {
@@ -23,6 +23,10 @@ export function objectId(value: unknown): string {
 }
 function identity(input: Input): { id?: string } {
   return input.id === undefined || input.id === '' ? {} : { id: objectId(input.id) };
+}
+export function documentId(value: unknown): string {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new ValidationError('Invalid document ID');
+  return value.toLowerCase();
 }
 function url(value: unknown, field: string, optional = false, local = false): string {
   const result = text(value, field, 2048, optional);
@@ -55,18 +59,20 @@ function date(value: unknown, field: string): Date {
 }
 export function projectInput(value: unknown): Project {
   const v = record(value);
-  return { ...identity(v), title: text(v.title, 'title'), priority: priority(v.priority), date: text(v.date, 'date', 100), brief: text(v.brief, 'brief', 1000), description: text(v.description, 'description', 20000), image_url: url(v.image_url, 'image', false, true), deployed_url: url(v.deployed_url, 'deployed URL', true), github_url: url(v.github_url, 'GitHub URL'), categories: strings(v.categories, 'categories'), key_techs: strings(v.key_techs, 'technologies') };
+  return { ...identity(v), title: text(v.title, 'title'), priority: priority(v.priority), date: text(v.date, 'date', 100), brief: text(v.brief, 'brief', 1000), description: text(v.description, 'description', 20000), image: url(v.image, 'image', false, true), deployed_url: url(v.deployed_url, 'deployed URL', true), github_url: url(v.github_url, 'GitHub URL'), categories: strings(v.categories, 'categories'), key_techs: strings(v.key_techs, 'technologies') };
 }
 export function certificationInput(value: unknown): Certification {
   const v = record(value);
-  return { ...identity(v), title: text(v.title, 'title'), brief: text(v.brief, 'issuer'), priority: priority(v.priority), date: text(v.date, 'date', 100), description: text(v.description, 'description', 20000), image_url: url(v.image_url, 'image', true, true), url: url(v.url, 'URL', true), techs: strings(v.techs, 'technologies') };
+  const image = url(v.image, 'image', true, true);
+  const document = v.document ? documentId(v.document) : undefined;
+  return { ...identity(v), title: text(v.title, 'title'), brief: text(v.brief, 'issuer'), priority: priority(v.priority), date: text(v.date, 'date', 100), description: text(v.description, 'description', 20000), ...(image ? { image } : {}), verificationUrl: url(v.verificationUrl, 'verification URL', true), ...(document ? { document } : {}), techs: strings(v.techs, 'technologies') };
 }
 export function educationInput(value: unknown): Education {
   const v = record(value);
   const start = date(v.start_date, 'start date');
   const end = v.end_date === undefined || v.end_date === null || v.end_date === '' ? undefined : date(v.end_date, 'end date');
   if (end && end < start) throw new ValidationError('End date must follow start date');
-  return { ...identity(v), title: text(v.title, 'title'), brief: text(v.brief, 'school'), description: text(v.description, 'description', 20000, true), image_url: url(v.image_url, 'image', true, true), url: url(v.url, 'URL', true), start_date: start, ...(end ? { end_date: end } : {}), details: strings(v.details, 'details', 2000) };
+  return { ...identity(v), title: text(v.title, 'title'), brief: text(v.brief, 'school'), description: text(v.description, 'description', 20000, true), logo: url(v.logo, 'logo', true, true), url: url(v.url, 'URL', true), start_date: start, ...(end ? { end_date: end } : {}), details: strings(v.details, 'details', 2000) };
 }
 export function workInput(value: unknown): Work {
   const v = record(value);
@@ -74,19 +80,26 @@ export function workInput(value: unknown): Work {
   const end = v.end_date === undefined || v.end_date === '' ? undefined : text(v.end_date, 'end month', 7);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(start) || (end && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(end) || end < start))) throw new ValidationError('Choose valid work dates');
   if (typeof v.primary !== 'boolean') throw new ValidationError('Invalid work category');
-  return { ...identity(v), title: text(v.title, 'position'), brief: text(v.brief, 'company'), image_url: url(v.image_url, 'logo', true, true), location: text(v.location, 'location'), start_date: start, ...(end ? { end_date: end } : {}), primary: v.primary, details: strings(v.details, 'details', 2000) };
+  return { ...identity(v), title: text(v.title, 'position'), brief: text(v.brief, 'company'), logo: url(v.logo, 'logo', true, true), location: text(v.location, 'location'), start_date: start, ...(end ? { end_date: end } : {}), primary: v.primary, details: strings(v.details, 'details', 2000) };
 }
 export function skillInput(value: unknown): Skill {
   const v = record(value);
   const category = text(v.category, 'category', 50);
-  const image_url = text(v.image_url, 'icon', 100);
+  const iconKey = text(v.iconKey, 'icon', 100);
   const title = text(v.title, 'name', 100);
   if (!skillCategories.includes(category as (typeof skillCategories)[number])) throw new ValidationError('Invalid skill category');
-  if (!skillIconKeys.includes(image_url)) throw new ValidationError('Invalid skill icon');
+  if (!skillIconKeys.includes(iconKey)) throw new ValidationError('Invalid skill icon');
   if (typeof v.rating !== 'number' || !Number.isInteger(v.rating) || v.rating < 1 || v.rating > 5) throw new ValidationError('Rating must be an integer from 1 to 5');
   if (typeof v.sortOrder !== 'number' || !Number.isSafeInteger(v.sortOrder) || v.sortOrder < 0 || v.sortOrder > 10000) throw new ValidationError('Invalid skill order');
   if (typeof v.visible !== 'boolean') throw new ValidationError('Invalid skill visibility');
-  return { ...identity(v), category, title, name: title, brief: text(v.brief, 'brief', 1000, true), image_url, rating: v.rating, sortOrder: v.sortOrder, visible: v.visible };
+  return { ...identity(v), category, title, name: title, brief: text(v.brief, 'brief', 1000, true), iconKey, rating: v.rating, sortOrder: v.sortOrder, visible: v.visible };
+}
+export function resumeInput(value: unknown): Resume {
+  const v = record(value);
+  const document = documentId(v.document);
+  const previewImage = url(v.previewImage, 'preview image', true, true) || `/api/documents/${document}/preview`;
+  if (previewImage.startsWith('/api/documents/') && previewImage !== `/api/documents/${document}/preview`) throw new ValidationError('Preview must match the selected PDF');
+  return { ...identity(v), title: text(v.title, 'title'), brief: text(v.brief, 'summary', 1000, true), document, previewImage, categories: strings(v.categories, 'categories') };
 }
 export function workCategory(value: unknown): 'primary' | 'secondary' {
   if (value !== 'primary' && value !== 'secondary') throw new ValidationError('Invalid work category');

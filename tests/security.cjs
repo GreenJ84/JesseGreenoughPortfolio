@@ -5,17 +5,58 @@ const crypto = require('node:crypto');
 const validation = loadSource()('src/app/_security/validation.ts');
 const query = loadSource()('src/app/_security/query.ts');
 const config = { JWT_SECRET: 'a'.repeat(64), ADMIN_USERNAME: 'owner', ADMIN_PASSWORD: 'a-long-test-password', NODE_ENV: 'test' };
-const validProject = { title: 'Portfolio', priority: 1, date: '2025', brief: 'Summary', description: 'Description', image_url: '/assets/image.png', deployed_url: '', github_url: 'https://github.com/example/project', categories: ['web'], key_techs: ['TypeScript'] };
-const validEducation = { title: 'Degree', brief: 'College', description: '', image_url: '', url: '', start_date: '2024-01-01', details: [] };
-const validCertification = { title: 'Certificate', brief: 'Issuer', priority: 1, date: '2025', description: 'Description', image_url: '', url: '', techs: [] };
-const validWork = { title: 'Engineer', brief: 'Company', location: 'Remote', start_date: '2025-01', primary: true, image_url: '', details: [] };
+const validProject = { title: 'Portfolio', priority: 1, date: '2025', brief: 'Summary', description: 'Description', image: '/assets/image.png', deployed_url: '', github_url: 'https://github.com/example/project', categories: ['web'], key_techs: ['TypeScript'] };
+const validEducation = { title: 'Degree', brief: 'College', description: '', logo: '', url: '', start_date: '2024-01-01', details: [] };
+const validCertification = { title: 'Certificate', brief: 'Issuer', priority: 1, date: '2025', description: 'Description', image: '', verificationUrl: '', techs: [] };
+const validWork = { title: 'Engineer', brief: 'Company', location: 'Remote', start_date: '2025-01', primary: true, logo: '', details: [] };
+
+test('document resource schemas require UUID links and keep media in resource fields', () => {
+  const document = '11111111-1111-4111-8111-111111111111';
+  const resume = validation.resumeInput({ title: 'Backend Resume', brief: 'Summary', document, categories: ['Backend'], image_url: '/old.png' });
+  assert.equal(resume.previewImage, `/api/documents/${document}/preview`);
+  assert.equal(resume.image_url, undefined);
+  assert.throws(() => validation.resumeInput({ ...resume, document: '../../secret' }));
+  assert.throws(() => validation.resumeInput({ ...resume, previewImage: '/api/documents/22222222-2222-4222-8222-222222222222/preview' }));
+  const cert = validation.certificationInput({ ...validCertification, document, url: 'javascript:alert(1)' });
+  assert.equal(cert.document, document);
+  assert.equal(cert.url, undefined);
+});
+
+test('PDF input checks signature, EOF and size before storage', () => {
+  const pdfs = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => ({}) }, DB_INFO: { collections: { PDF: 'pdfData' } } } })('src/app/_lib/pdfDocuments.ts');
+  const good = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
+  assert.doesNotThrow(() => pdfs.validPdf(good));
+  assert.throws(() => pdfs.validPdf(Buffer.from('not a PDF')));
+  assert.throws(() => pdfs.validPdf(Buffer.from('%PDF-1.4\nno end marker')));
+  assert.throws(() => pdfs.validPdf(Buffer.concat([good, Buffer.alloc(3 * 1024 * 1024)])));
+});
+
+test('PDF management routes reject anonymous and cross-origin writes before storage access', async () => {
+  let calls = 0;
+  const mocks = {
+    [sourcePath('src/app/_security/session.ts')]: { currentAdmin: async () => null },
+    [sourcePath('src/app/_lib/pdfDocuments.ts')]: { MAX_PDF_BYTES: 3 * 1024 * 1024, listPdfs: async () => { calls++; return []; }, savePdf: async () => { calls++; }, deletePdf: async () => { calls++; } },
+    [sourcePath('src/app/_observability/metrics.ts')]: { recordAdminEvent: async () => {} },
+  };
+  const list = loadSource(mocks)('src/app/api/admin/documents/route.ts');
+  const item = loadSource(mocks)('src/app/api/admin/documents/[id]/route.ts');
+  const target = 'https://portfolio.test/api/admin/documents';
+  assert.equal((await list.GET()).status, 401);
+  assert.equal((await list.POST(new Request(target, { method: 'POST', headers: { origin: 'https://portfolio.test' } }))).status, 401);
+  assert.equal((await item.DELETE(new Request(`${target}/1`, { method: 'DELETE', headers: { origin: 'https://portfolio.test' } }), { params: Promise.resolve({ id: '1' }) })).status, 401);
+  assert.equal(calls, 0);
+  mocks[sourcePath('src/app/_security/session.ts')].currentAdmin = async () => ({ username: 'owner' });
+  assert.equal((await list.POST(new Request(target, { method: 'POST', headers: { origin: 'https://other.test' } }))).status, 403);
+  assert.equal((await item.DELETE(new Request(`${target}/1`, { method: 'DELETE', headers: { origin: 'https://other.test' } }), { params: Promise.resolve({ id: '1' }) })).status, 403);
+  assert.equal(calls, 0);
+});
 
 test('mutation schemas allowlist properties and reject malicious values', () => {
   const data = validation.projectInput({ ...validProject, _id: 'injected', role: 'admin', $set: { title: 'bad' } });
   assert.equal(data.title, 'Portfolio');
   assert.equal(data._id, undefined);
   assert.equal(data.role, undefined);
-  for (const patch of [{ title: {} }, { priority: Infinity }, { priority: -1 }, { key_techs: Array(51).fill('x') }, { description: 'x'.repeat(20001) }, { github_url: 'javascript:alert(1)' }, { image_url: '//evil.test/image' }, { image_url: '/\\evil.test/image' }, { id: 'abcdefghijkl' }]) {
+  for (const patch of [{ title: {} }, { priority: Infinity }, { priority: -1 }, { key_techs: Array(51).fill('x') }, { description: 'x'.repeat(20001) }, { github_url: 'javascript:alert(1)' }, { image: '//evil.test/image' }, { image: '/\\evil.test/image' }, { id: 'abcdefghijkl' }]) {
     assert.throws(() => validation.projectInput({ ...validProject, ...patch }));
   }
   assert.throws(() => validation.workCategory('__proto__'));

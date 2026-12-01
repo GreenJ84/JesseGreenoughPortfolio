@@ -24,7 +24,7 @@ export default function ProjectsPreview({ projects }: { projects: Project[] }) {
         const isTruncated = project.brief.length > 90;
         const previewBrief = isTruncated ? project.brief.slice(0, 90).trimEnd() : project.brief;
         return <article key={project.id} ref={isCenter ? activeCard : undefined} className={`${css.previewCard} ${css[`preview${position}`]}`} aria-current={isCenter ? 'true' : undefined}>
-          <div className={css.previewMedia}><Image src={project.image_url} alt="" width={1200} height={800} sizes="(max-width: 760px) 90vw, 45vw" /></div>
+          <div className={css.previewMedia}><Image src={project.image} alt="" width={1200} height={800} sizes="(max-width: 760px) 90vw, 45vw" /></div>
           <div className={`${css.previewContent} ${isExpanded ? css.previewContentExpanded : ''}`}>
             <h3>{project.title}</h3>
             {!isExpanded && <p className={css.previewBrief}>{previewBrief}{canExpand ? <span className={css.previewMoreGroup}>… <button className={css.previewInlineMore} type="button" aria-expanded={false} aria-controls={`preview-description-${project.id}`} onClick={() => { setExpanded(true); requestAnimationFrame(() => activeCard.current?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }}>Show more</button></span> : isTruncated ? '…' : null}</p>}

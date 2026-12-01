@@ -33,7 +33,7 @@ export default function ProjectForm({
       date: '',
       brief: '',
       description: '',
-      image_url: '',
+      image: '',
       deployed_url: '',
       github_url: '',
       categories: [],
@@ -92,7 +92,7 @@ export default function ProjectForm({
           Description*
           <textarea className={css.formTextarea} name="description" value={form.description} onChange={handleChange} rows={4} required />
         </label>
-        <MediaPicker label="Project image" value={form.image_url} onChange={image_url => setForm(previous => ({ ...previous, image_url }))} onBusyChange={setMediaBusy} required />
+        <MediaPicker label="Project image" value={form.image} onChange={image => setForm(previous => ({ ...previous, image }))} onBusyChange={setMediaBusy} required />
         <label className={css.formLabel}>
           Deployed URL
           <input className={css.formInput} name="deployed_url" type="url" value={form.deployed_url} onChange={handleChange} />

@@ -11,7 +11,7 @@ import { skillInput } from '@/app/_security/validation';
 import css from '../_components/DataPage.module.css';
 
 export default function SkillForm({ initial, onClose, onSaved }: { initial?: Skill; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [form, setForm] = useState<Skill>(initial ?? { category: 'languages', title: '', name: '', brief: '', image_url: 'Rust', rating: 3, sortOrder: 0, visible: true });
+  const [form, setForm] = useState<Skill>(initial ?? { category: 'languages', title: '', name: '', brief: '', iconKey: 'Rust', rating: 3, sortOrder: 0, visible: true });
   const [jsonMode, setJsonMode] = useState(false);
   const mutation = useFormMutation();
   const save = async () => { if (!jsonMode) await mutation.run('save', () => saveSkill(form), onSaved); };
@@ -32,7 +32,7 @@ export default function SkillForm({ initial, onClose, onSaved }: { initial?: Ski
         <input className={css.formInput} type="number" min={0} max={10000} step={1} value={form.sortOrder} onChange={event => setForm({ ...form, sortOrder: Number(event.target.value) })} required />
       </label>
       <label className={css.formLabel}>Icon*
-        <select className={css.formInput} value={form.image_url} onChange={event => setForm({ ...form, image_url: event.target.value })}>{skillIconKeys.map(key => <option key={key} value={key}>{key}</option>)}</select>
+        <select className={css.formInput} value={form.iconKey} onChange={event => setForm({ ...form, iconKey: event.target.value })}>{skillIconKeys.map(key => <option key={key} value={key}>{key}</option>)}</select>
       </label>
       <label className={css.formLabel}>Visibility
         <select className={css.formInput} value={String(form.visible)} onChange={event => setForm({ ...form, visible: event.target.value === 'true' })}><option value="true">Visible publicly</option><option value="false">Hidden</option></select>

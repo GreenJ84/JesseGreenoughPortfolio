@@ -10,6 +10,7 @@ import { ObjectId, SortDirection, WithId } from "mongodb";
 
 import { Certification } from "../_lib/_types";
 import { DB, DB_INFO } from "../_utils/Database";
+import { pdfExists } from '../_lib/pdfDocuments';
 
 const certificationDatabase = DB.collection<Certification>(DB_INFO.collections.CERT);
 const cacheScope = [DB_INFO.name, DB_INFO.collections.CERT, 'model-v2'];
@@ -151,10 +152,11 @@ export const getCertificationsByIssuerAndTech = unstable_cache(
 export const saveCertification = async (input: unknown) => {
   const admin = await requireAdmin();
   const { id, ...data } = certificationInput(input);
+  if (data.document && !await pdfExists(data.document)) throw new Error('Selected PDF does not exist');
   if (id) {
     const result = await certificationDatabase.updateOne(
       { _id: new ObjectId(id) },
-      { $set: data }
+      { $set: data, $unset: { ...(data.document ? {} : { document: '' }), ...(data.image ? {} : { image: '' }) } }
     );
     if (!result.matchedCount) throw new Error('Record not found');
   } else {

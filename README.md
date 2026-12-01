@@ -10,9 +10,9 @@ The site is personal to me. I want it to show the choices behind the work, not j
 
 ## Site and application
 
-The public site has Home, About, Skills, Projects, Education, Work, and Resumes pages. Projects and credentials have searchable filters, skills have a proficiency scale, and the contact form provides a direct way to reach me. An owner-only admin area manages resources, skills, images, and operational information.
+The public site has Home, About, Skills, Projects, Education, Work, and Resumes pages. Projects and credentials have searchable filters, skills have a proficiency scale, and the contact form provides a direct way to reach me. An owner-only admin area manages resources, skills, PDFs, images, and operational information.
 
-The application uses Next.js 16, React 19, TypeScript, MongoDB, CSS Modules, and Cloudinary for uploaded media. Public resource records are stored in the singular `project`, `certification`, `education`, `work`, `resume`, and `skill` collections. Home and About include authored profile content. See [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), [CI checks](docs/CI_VERIFICATION.md), and [performance](docs/performance/README.md) for the implemented behavior.
+The application uses Next.js 16, React 19, TypeScript, MongoDB, CSS Modules, and Cloudinary for uploaded images. Public resource records are stored in the singular `project`, `certification`, `education`, `work`, `resume`, and `skill` collections. MongoDB stores resume and certificate PDFs with generated previews in `pdfData`. Home and About include authored profile content. See [architecture](docs/ARCHITECTURE.md), [document storage](docs/DOCUMENT_STORAGE.md), [security](docs/SECURITY.md), [CI checks](docs/CI_VERIFICATION.md), and [performance](docs/performance/README.md) for the implemented behavior.
 
 ## Local development
 
@@ -32,11 +32,11 @@ npm test
 npm run build
 ```
 
-CI also checks routes, browser interactions, accessibility, SEO, performance, and the container image against disposable data. The migration CLI is manual and specific to this portfolio's legacy collections; it is not part of application startup or CI. Its plan, copy, and verify modes are documented in `migration/migrate-portfolio.cjs`.
+CI also checks routes, browser interactions, accessibility, SEO, performance, and the container image against disposable data. The migration CLIs are manual and specific to this portfolio's legacy collections; they are not part of application startup or CI. The [release procedure](docs/DOCUMENT_STORAGE.md) covers the commands and safeguards.
 
 ## Deployment
 
-Set database, authentication, mail, and Cloudinary values in the hosting platform's secrets or environment manager. The application reads the canonical collections, so they must contain verified records before a deployment that uses them receives traffic. Legacy collections remain for rollback until they are separately reviewed and removed. The Dockerfile provides a standalone container for container hosts and CI; Vercel builds the Next.js source directly.
+Set database, authentication, mail, and Cloudinary values in the hosting platform's secrets or environment manager. The application reads the canonical collections and `pdfData`, so they must contain verified records before a deployment that uses them receives traffic. Legacy collections remain for rollback until the new deployment is confirmed healthy and a snapshot is saved. The Dockerfile provides a standalone container for container hosts and CI; Vercel builds the Next.js source directly.
 
 ## Use this architecture for another portfolio
 

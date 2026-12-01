@@ -76,7 +76,7 @@ test('image optimizer restricts protocol, ports, Cloudinary tenant, local paths 
   assert.ok(remote('https://res.cloudinary.com/example-cloud/image/upload/test.jpg'));
   assert.ok(remote('https://raw.githubusercontent.com/GreenJ84/project/main/image.png'));
   for (const url of ['http://res.cloudinary.com/example-cloud/test.jpg', 'https://res.cloudinary.com/other-tenant/test.jpg', 'https://res.cloudinary.com/example-cloud/test.jpg?transform=other', 'https://res.cloudinary.com:444/example-cloud/test.jpg', 'https://untrusted.test/image.jpg', 'https://127.0.0.1/image.jpg', 'https://greenj-readme-stats.onrender.com/github/stats/GreenJ84']) assert.equal(remote(url), false, url);
-  for (const path of ['/assets/resumes/test.png', '/projectImages/test.png', '/_next/static/media/test.png']) assert.ok(hasLocalMatch(images.localPatterns, path));
+  for (const path of ['/assets/load_icon.svg', '/projectImages/test.png', '/api/documents/11111111-1111-4111-8111-111111111111/preview', '/_next/static/media/test.png']) assert.ok(hasLocalMatch(images.localPatterns, path));
   for (const path of ['/admin/login', '/api/projects', '/assets/test.png?arbitrary=value']) assert.equal(hasLocalMatch(images.localPatterns, path), false, path);
   assert.equal(images.dangerouslyAllowSVG, false);
   assert.equal(images.dangerouslyAllowLocalIP, false);

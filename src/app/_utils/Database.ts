@@ -10,7 +10,9 @@ export const DB_INFO = {
     const path = configured ? new URL(configured).pathname.slice(1) : '';
     const name = path ? decodeURIComponent(path) : 'PersonalPortfolio';
     if (!/^PersonalPortfolio(?:Dev_[0-9]{8}_[a-f0-9]{8})?$/.test(name)) throw new Error('DB_CONN_STRING contains an unsupported database name');
-    if (process.env.NODE_ENV === 'production' && name !== 'PersonalPortfolio') throw new Error('Production must use PersonalPortfolio');
+    // A production-mode local build can target a named development copy. Vercel's
+    // production deployment alone is required to use the live database name.
+    if (process.env.VERCEL_ENV === 'production' && name !== 'PersonalPortfolio') throw new Error('Production must use PersonalPortfolio');
     return name;
   })(),
   collections: {
@@ -20,6 +22,7 @@ export const DB_INFO = {
     EDU: "education",
     PROJ: "project",
     SKILL: "skill",
+    PDF: "pdfData",
   }
 }
 

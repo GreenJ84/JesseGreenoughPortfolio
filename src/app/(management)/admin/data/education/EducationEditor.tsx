@@ -26,7 +26,7 @@ export default function EducationEditor({ initial, onClose, onSaved }: { initial
     <label className={css.formLabel}>Degree*<input className={css.formInput} name="title" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required /></label>
     <label className={css.formLabel}>Start month*<input className={css.formInput} type="month" name="start_month" value={form.start_month} onChange={event => setForm({ ...form, start_month: event.target.value })} required /></label>
     <label className={css.formLabel}>End month (leave empty for Present)<input className={css.formInput} type="month" name="end_month" min={form.start_month || undefined} value={form.end_month} onChange={event => setForm({ ...form, end_month: event.target.value })} /></label>
-    <MediaPicker label="School icon" value={form.image_url} onChange={image_url => setForm(previous => ({ ...previous, image_url }))} onBusyChange={setMediaBusy} />
+    <MediaPicker label="School icon" value={form.logo ?? ''} onChange={logo => setForm(previous => ({ ...previous, logo }))} onBusyChange={setMediaBusy} />
     <label className={css.formLabel}>Website<input className={css.formInput} type="url" name="url" value={form.url} onChange={event => setForm({ ...form, url: event.target.value })} /></label>
     <fieldset className={css.formFieldset}><legend className={css.formLegend}>Description</legend>
       {form.details.map((detail, index) => <div key={index} className={css.arrayFieldRow}>

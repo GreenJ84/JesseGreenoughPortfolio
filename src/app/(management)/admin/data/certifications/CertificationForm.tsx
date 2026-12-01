@@ -10,6 +10,7 @@ import { FormActionButtons, useFormMutation } from '../_components/FormModal';
 import { PortfolioDateField } from '../_components/PortfolioDateFields';
 import TagPicker from '../_components/TagPicker';
 import MediaPicker from '../_components/MediaPicker';
+import PdfPicker from '../_components/PdfPicker';
 import ResourceJsonImport from '../_components/ResourceJsonImport';
 import { certificationInput } from '@/app/_security/validation';
 
@@ -33,15 +34,16 @@ export default function CertificationForm({
       brief: '',
       date: '',
       description: '',
-      image_url: '',
-      url: '',
+      image: '',
+      verificationUrl: '',
       techs: [],
     }
   );
 
   const [tagOptions, setTagOptions] = useState<string[]>([]);
   const [tagError, setTagError] = useState(false);
-  const [mediaBusy, setMediaBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [jsonMode, setJsonMode] = useState(false);
   useEffect(() => {
     let active = true;
@@ -58,7 +60,7 @@ export default function CertificationForm({
   };
 
   const mutation = useFormMutation();
-  const handleSubmit = async () => { if (!mediaBusy && !jsonMode) await mutation.run('save', () => saveCertification(form), onSaved); };
+  const handleSubmit = async () => { if (!imageBusy && !pdfBusy && !jsonMode) await mutation.run('save', () => saveCertification(form), onSaved); };
   const handleDelete = async (id?: string) => { if (id) await mutation.run('delete', () => deleteCertification(id), onSaved); };
 
   return (
@@ -91,10 +93,11 @@ export default function CertificationForm({
         Description*
         <textarea className={css.formTextarea} name="description" value={form.description} onChange={handleChange} rows={3} required />
       </label>
-      <MediaPicker label="Credential image" value={form.image_url} onChange={image_url => setForm(previous => ({ ...previous, image_url }))} onBusyChange={setMediaBusy} />
+      <MediaPicker label="Credential image" value={form.image ?? ''} onChange={image => setForm(previous => ({ ...previous, image }))} onBusyChange={setImageBusy} />
+      <PdfPicker value={form.document} onChange={document => setForm(previous => ({ ...previous, document: document || undefined }))} onBusyChange={setPdfBusy} />
       <label className={css.formLabel}>
-        Certification URL
-        <input className={css.formInput} name="url" type="url" value={form.url} onChange={handleChange} />
+        Verification URL
+        <input className={css.formInput} name="verificationUrl" type="url" value={form.verificationUrl} onChange={handleChange} />
       </label>
 
       {tagError && <p className={css.formError}>Existing options are unavailable. You can still add a new value.</p>}
@@ -104,7 +107,7 @@ export default function CertificationForm({
         id={form.id || undefined}
         onClose={onClose}
         onDelete={handleDelete}
-        blocked={mediaBusy}
+        blocked={imageBusy || pdfBusy}
       />
       </fieldset>
     </form>

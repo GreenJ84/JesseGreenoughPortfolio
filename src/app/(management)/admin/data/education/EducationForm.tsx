@@ -26,7 +26,7 @@ export default function EducationForm({
       start_date: new Date(),
       end_date: new Date(),
       details: [],
-      image_url: '',
+      logo: '',
       url: '',
     }
   );
@@ -101,7 +101,7 @@ export default function EducationForm({
       </label>
       <label className={css.formLabel}>
         Icon URL
-        <input className={css.formInput} name="image_url" value={form.image_url} onChange={handleChange} />
+        <input className={css.formInput} name="logo" value={form.logo} onChange={handleChange} />
       </label>
       <label className={css.formLabel}>
         Website
