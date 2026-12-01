@@ -19,13 +19,23 @@ test('operational alerts aggregate by hour without sending when no alert address
   assert.equal([...records.values()][0].count, 2);
 });
 
-test('visitor metrics store only route and UTC date aggregates', async () => {
+test('visitor metrics aggregate views and daily unique visits without storing raw tokens', async () => {
   const calls = [];
-  const collection = { updateOne: async (...args) => { calls.push(args); } };
+  const dedupIds = new Set();
+  const collection = { createIndex: async () => 'expiry', updateOne: async (...args) => {
+    calls.push(args);
+    if (!/^[a-f0-9]{64}$/.test(args[0]._id)) return { upsertedCount: 0 };
+    const added = !dedupIds.has(args[0]._id); dedupIds.add(args[0]._id);
+    return { upsertedCount: added ? 1 : 0 };
+  } };
   const metrics = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } } })('src/app/_observability/metrics.ts');
-  await metrics.recordVisit('/skills');
+  await metrics.recordVisit('/skills', 'random-token');
+  await metrics.recordVisit('/skills', 'random-token');
   assert.match(calls[0][0]._id, /^\d{4}-\d{2}-\d{2}:\/skills$/);
   assert.deepEqual(Object.keys(calls[0][1]).sort(), ['$inc', '$setOnInsert']);
   assert.equal(calls[0][1].$inc.views, 1);
+  assert.equal(calls.filter(call => call[1].$inc?.uniqueVisitors).length, 2);
+  assert.equal(calls.filter(call => call[1].$inc?.views).length, 2);
+  assert.equal(JSON.stringify(calls).includes('random-token'), false);
   assert.equal(JSON.stringify(calls).includes('ip'), false);
 });
