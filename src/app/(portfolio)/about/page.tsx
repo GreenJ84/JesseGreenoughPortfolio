@@ -12,7 +12,7 @@ const strengths = [
 
 const milestones = [
   { date: '2026', title: 'CompTIA SecurityX (CASP+)', text: 'Earned the advanced practitioner cybersecurity certification.' },
-  { date: 'Oct 2025', title: 'M.S. Cybersecurity and Information Assurance', text: 'Completed the master’s program at Western Governors University.' },
+  { date: '2025', title: 'M.S. Cybersecurity and Information Assurance', text: 'Completed the master’s program at Western Governors University.' },
   { date: '2024', title: 'Software Engineering degree', text: 'Earned a Bachelor of Science in Software Engineering from Western Governors University.' },
   { date: '2022', title: 'Full stack bootcamp', text: 'Completed Coding Dojo’s web development bootcamp while continuing to build independent projects.' },
   { date: 'Before code', title: 'Leadership and service', text: 'Spent more than eight years in customer success and operations, including team leadership roles.' },
