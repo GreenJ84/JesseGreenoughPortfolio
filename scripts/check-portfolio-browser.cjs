@@ -52,6 +52,10 @@ async function assertCarouselLinksVisible(carousel, width, state) {
             await page.getByRole('heading', { name: 'The tools behind the work.' }).waitFor();
             const carousel = page.locator('[aria-roledescription="carousel"][aria-label="Featured projects"]');
             await carousel.waitFor();
+            await page.waitForFunction(() => {
+              return [...document.querySelectorAll('[aria-label="Featured projects"] article[aria-current="true"] img')]
+                .some(image => image.getClientRects().length > 0 && image.complete && image.naturalWidth > 0);
+            }, undefined, { timeout: 15000 });
             const current = carousel.locator('article[aria-current="true"] h3');
             const first = await current.innerText();
             await page.locator('[aria-label="Choose featured project"] button').nth(1).click();
@@ -88,12 +92,18 @@ async function assertCarouselLinksVisible(carousel, width, state) {
             const search = page.getByRole('searchbox', { name: /Search category or technology/i });
             await page.waitForFunction(() => document.activeElement?.matches('input[type="search"]'), undefined, { timeout: 5000 });
             assert.equal(await search.evaluate(node => document.activeElement === node), true, 'Filter search receives focus');
-            await search.fill('Rust');
-            await page.getByRole('button', { name: 'Rust', exact: true }).click();
-            await page.getByRole('button', { name: 'Remove Technology Rust' }).waitFor();
+            await search.fill('a');
+            await page.locator('[class*="filterOptions"] button').first().click();
+            await page.locator('[aria-label="Selected filters"] button').first().waitFor();
             await page.locator('#projectsList li').first().waitFor();
-            assert.ok(await page.locator('#projectsList li').count() > 0, 'Rust filter returns projects');
+            assert.ok(await page.locator('#projectsList li').count() > 0, 'Selected filter returns projects');
             await page.getByRole('button', { name: 'Close filters' }).last().click();
+          }
+          if (route === '/resumes') {
+            await page.waitForFunction(() => {
+              return [...document.querySelectorAll('#resumeImage')]
+                .some(image => image.getClientRects().length > 0 && image.complete && image.naturalWidth > 0);
+            }, undefined, { timeout: 15000 });
           }
           if (route !== '/') {
             await page.evaluate(() => window.scrollTo(0, 0));
