@@ -10,6 +10,9 @@ const destinations = [
   { label: 'Certifications', href: '/admin/data/certifications', collection: DB_INFO.collections.CERT },
   { label: 'Education', href: '/admin/data/education', collection: DB_INFO.collections.EDU },
   { label: 'Work', href: '/admin/data/work', collection: DB_INFO.collections.WORK },
+  { label: 'Skills', href: '/admin/data/skills', collection: DB_INFO.collections.SKILL },
+  { label: 'Resumes', href: '/admin/data/resumes', collection: DB_INFO.collections.RES },
+  { label: 'PDF library', href: '/admin/data/documents', collection: DB_INFO.collections.PDF },
 ] as const;
 
 export default async function AdminDashboard() {
