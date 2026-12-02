@@ -88,11 +88,13 @@ const ResumeClient = ({ resumeData, total, categoryData }: resumeProps) => {
         </div>
         {current.previewImage && <Image
           id="resumeImage"
+          key={current.document}
           src={current.previewImage}
           alt={`Preview of resume ${resNum + 1}`}
           width={800}
           height={1400}
-          priority={resNum === 0}
+          loading="eager"
+          unoptimized={current.previewImage.startsWith('/api/documents/')}
         />}
       </section>
 
