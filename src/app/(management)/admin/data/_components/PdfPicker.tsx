@@ -1,13 +1,12 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import type { PdfDocumentOption } from '@/app/_lib/_types';
 import css from './DataPage.module.css';
 
-type PdfInfo = { _id: string; filename: string; size: number; createdAt: string };
-export default function PdfPicker({ value, onChange, onBusyChange, required = false }: { value?: string; onChange: (id: string) => void; onBusyChange?: (busy: boolean) => void; required?: boolean }) {
-  const [items, setItems] = useState<PdfInfo[]>([]);
+export default function PdfPicker({ initialItems, value, onChange, onBusyChange, required = false }: { initialItems: PdfDocumentOption[]; value?: string; onChange: (id: string) => void; onBusyChange?: (busy: boolean) => void; required?: boolean }) {
+  const [items, setItems] = useState<PdfDocumentOption[]>(initialItems);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void fetch('/api/admin/documents', { cache: 'no-store' }).then(async response => { if (!response.ok) throw new Error('Could not load PDFs'); return response.json(); }).then(setItems).catch(cause => setError(String(cause))); }, []);
   async function upload(file: File) {
     setBusy(true); onBusyChange?.(true); setError('');
     try {

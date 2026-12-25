@@ -3,21 +3,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Binary } from 'mongodb';
 import { DB, DB_INFO } from '../_utils/Database';
 import { documentId, ValidationError } from '../_security/validation';
+import type { PdfDocument, PdfDocumentOption } from './_types';
 
 // Keep PDF + preview + multipart framing below Vercel's default 4.5 MB limit.
 export const MAX_PDF_BYTES = 3 * 1024 * 1024;
-export interface PdfDocument {
-  _id: string;
-  filename: string;
-  mimeType: 'application/pdf';
-  size: number;
-  sha256: string;
+interface StoredPdfDocument extends PdfDocument {
   data: Binary;
   preview?: Binary;
   previewMime?: 'image/webp';
-  createdAt: Date;
 }
-const documents = DB.collection<PdfDocument>(DB_INFO.collections.PDF);
+const documents = DB.collection<StoredPdfDocument>(DB_INFO.collections.PDF);
 let digestIndex: Promise<string> | undefined;
 
 export function validPdf(bytes: Buffer) {
@@ -55,13 +50,17 @@ export async function renamePdf(id: string, filename: string) {
   if (!safeName.toLowerCase().endsWith('.pdf') || safeName.length < 5) throw new ValidationError('Enter a PDF filename');
   return documents.updateOne({ _id: documentId(id) }, { $set: { filename: safeName } });
 }
-export async function listPdfs() { return documents.find({}, { projection: { data: 0, preview: 0 } }).sort({ createdAt: -1 }).toArray(); }
+export async function listPdfs(): Promise<PdfDocumentOption[]> {
+  const items = await documents.find({}, { projection: { _id: 1, filename: 1, size: 1, createdAt: 1 } }).sort({ createdAt: -1 }).toArray();
+  return items.map(item => ({ _id: item._id, filename: item.filename, size: item.size, createdAt: item.createdAt.toISOString() }));
+}
 export async function deletePdf(id: string) {
   const _id = documentId(id);
-  const [resume, cert] = await Promise.all([
+  const [resume, cert, project] = await Promise.all([
     DB.collection(DB_INFO.collections.RES).findOne({ document: _id }, { projection: { _id: 1 } }),
     DB.collection(DB_INFO.collections.CERT).findOne({ document: _id }, { projection: { _id: 1 } }),
+    DB.collection(DB_INFO.collections.PROJ).findOne({ document: _id }, { projection: { _id: 1 } }),
   ]);
-  if (resume || cert) throw new ValidationError('This PDF is linked to a resource');
+  if (resume || cert || project) throw new ValidationError('This PDF is linked to a resource');
   return documents.deleteOne({ _id });
 }

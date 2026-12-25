@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 
-import type { Certification } from '@/app/_lib/_types';
+import type { Certification, PdfDocumentOption } from '@/app/_lib/_types';
 import { saveCertification, deleteCertification } from '@/app/_actions/certificationService';
 import { getCertificationTagOptions } from '@/app/_actions/adminTagOptions';
 
@@ -18,12 +18,14 @@ import css from '../_components/DataPage.module.css';
 
 interface CertificationFormProps {
   initial?: Certification;
+  pdfDocuments: PdfDocumentOption[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }
 
 export default function CertificationForm({
   initial,
+  pdfDocuments,
   onClose,
   onSaved,
 }: CertificationFormProps) {
@@ -94,7 +96,7 @@ export default function CertificationForm({
         <textarea className={css.formTextarea} name="description" value={form.description} onChange={handleChange} rows={3} required />
       </label>
       <MediaPicker label="Credential image" value={form.image ?? ''} onChange={image => setForm(previous => ({ ...previous, image }))} onBusyChange={setImageBusy} />
-      <PdfPicker value={form.document} onChange={document => setForm(previous => ({ ...previous, document: document || undefined }))} onBusyChange={setPdfBusy} />
+      <PdfPicker initialItems={pdfDocuments} value={form.document} onChange={document => setForm(previous => ({ ...previous, document: document || undefined }))} onBusyChange={setPdfBusy} />
       <label className={css.formLabel}>
         Verification URL
         <input className={css.formInput} name="verificationUrl" type="url" value={form.verificationUrl} onChange={handleChange} />

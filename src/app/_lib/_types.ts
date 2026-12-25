@@ -5,10 +5,22 @@ export interface BaseItem {
   brief: string;
 }
 
+// Public reference to a stored PDF. Binary data stays in the server-only model.
+export interface PdfDocument {
+  _id: string;
+  filename: string;
+  mimeType: 'application/pdf';
+  size: number;
+  sha256: string;
+  createdAt: Date;
+}
+
+export type PdfDocumentOption = Pick<PdfDocument, '_id' | 'filename' | 'size'> & { createdAt: string };
+
 export type PortfolioData = Project | Certification | Education | Work | Skill | Resume;
 
 export interface Resume extends BaseItem {
-  document: string;
+  document: PdfDocument['_id'];
   previewImage?: string;
   categories: string[];
 }
@@ -37,7 +49,7 @@ export interface Project extends BaseItem {
 export interface Certification extends BaseItem {
   image?: string;
   verificationUrl: string;
-  document?: string;
+  document?: PdfDocument['_id'];
   description: string;
   priority: number;
   date: string;
