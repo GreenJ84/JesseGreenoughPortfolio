@@ -39,3 +39,14 @@ test('visitor metrics aggregate views and daily unique visits without storing ra
   assert.equal(JSON.stringify(calls).includes('random-token'), false);
   assert.equal(JSON.stringify(calls).includes('ip'), false);
 });
+
+test('visitor identity ignores forged and expired cookies while preserving a signed daily ID', () => {
+  const identity = loadSource({}, { JWT_SECRET: 'a-test-only-secret-with-at-least-thirty-two-bytes' })('src/app/_observability/visitorIdentity.ts');
+  const first = identity.visitorForDay(undefined, '2026-11-30');
+  assert.equal(first.fresh, true);
+  const repeat = identity.visitorForDay(first.cookie, '2026-11-30');
+  assert.equal(repeat.id, first.id);
+  assert.equal(repeat.fresh, false);
+  assert.notEqual(identity.visitorForDay(`${first.cookie.slice(0, -1)}${first.cookie.endsWith('0') ? '1' : '0'}`, '2026-11-30').id, first.id);
+  assert.notEqual(identity.visitorForDay(first.cookie, '2026-12-01').id, first.id);
+});
