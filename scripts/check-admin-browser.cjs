@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
+const requireDisposableBrowser = require('./require-disposable-browser.cjs');
 
-if (process.env.PORTFOLIO_CI_FIXTURE !== '1') throw new Error('Admin browser checks require the disposable CI fixture');
 const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+requireDisposableBrowser(base);
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ baseURL: base });

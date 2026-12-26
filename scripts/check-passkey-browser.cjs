@@ -1,8 +1,9 @@
 // Exercise the complete owner passkey ceremony only in the disposable CI database.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-if (process.env.PORTFOLIO_CI_FIXTURE !== '1') throw new Error('Passkey browser checks require the disposable CI fixture');
+const requireDisposableBrowser = require('./require-disposable-browser.cjs');
 const base = process.env.SMOKE_BASE_URL || 'http://localhost:3000';
+requireDisposableBrowser(base);
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
