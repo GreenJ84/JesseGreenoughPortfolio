@@ -27,6 +27,36 @@ requireDisposableBrowser(base);
     const file = Buffer.concat([readFileSync('migration/assets/resumes/JesseGreenough.React.Resume_03.pdf'), Buffer.from(`\n% CI ${randomUUID()}\n`)]);
     const { default: sharp } = await import('sharp');
     const preview = await sharp(readFileSync('migration/assets/resumes/JesseGreenough.React.Resume_03.png')).resize({ width: 900 }).jpeg({ quality: 70 }).toBuffer();
+
+    // A list refresh started before an upload must not erase the new selection.
+    let releaseRefresh;
+    let refreshReady;
+    const refreshStarted = new Promise(resolve => { refreshReady = resolve; });
+    const heldRefresh = new Promise(resolve => { releaseRefresh = resolve; });
+    const delayList = async route => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch();
+      refreshReady();
+      await heldRefresh;
+      await route.fulfill({ response });
+    };
+    await page.goto('/admin/data/resumes');
+    await page.route('**/api/admin/documents', delayList);
+    await page.getByRole('button', { name: '+ New resume' }).click();
+    await refreshStarted;
+    const raceForm = page.getByRole('dialog');
+    await raceForm.getByLabel('Upload PDF').setInputFiles({ name: 'ci-race.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([file, Buffer.from(`\n% race ${randomUUID()}\n`)]) });
+    const raceSelect = raceForm.getByLabel('Choose an uploaded PDF');
+    await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] select')].some(select => select.value && [...select.options].some(option => option.value === select.value)), undefined, { timeout: 15000 });
+    const raceId = await raceSelect.inputValue();
+    const refreshFinished = page.waitForResponse(response => response.url().endsWith('/api/admin/documents') && response.request().method() === 'GET');
+    releaseRefresh();
+    await refreshFinished;
+    assert.equal(await raceSelect.locator(`option[value="${raceId}"]`).count(), 1);
+    await raceForm.getByRole('button', { name: 'Delete unlinked PDF' }).click();
+    await raceForm.getByRole('button', { name: 'Cancel' }).click();
+    await page.unroute('**/api/admin/documents', delayList);
+
     const upload = await context.request.post('/api/admin/documents', { headers: { origin: base }, multipart: {
       file: { name: 'ci-admin-check.pdf', mimeType: 'application/pdf', buffer: file },
       preview: { name: 'preview.jpg', mimeType: 'image/jpeg', buffer: preview },

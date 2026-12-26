@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PdfDocumentOption } from '@/app/_lib/_types';
 import css from './DataPage.module.css';
 
@@ -8,18 +8,27 @@ export default function PdfPicker({ initialItems, value, onChange, onBusyChange,
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const revision = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++revision.current;
     setRefreshing(true);
     try {
       const response = await fetch('/api/admin/documents', { cache: 'no-store' });
       if (!response.ok) throw new Error('Could not refresh PDF documents');
-      setItems(await response.json() as PdfDocumentOption[]);
-      setError('');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not refresh PDF documents'); }
-    finally { setRefreshing(false); }
+      const documents = await response.json() as PdfDocumentOption[];
+      if (request === revision.current) { setItems(documents); setError(''); }
+    } catch (cause) { if (request === revision.current) setError(cause instanceof Error ? cause.message : 'Could not refresh PDF documents'); }
+    finally { if (request === revision.current) setRefreshing(false); }
   }, []);
-  useEffect(() => { void Promise.resolve().then(refresh); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    const requestRevision = revision;
+    void Promise.resolve().then(() => { if (active) void refresh(); });
+    return () => { active = false; ++requestRevision.current; };
+  }, [refresh]);
   async function upload(file: File) {
+    ++revision.current;
+    setRefreshing(false);
     setBusy(true); onBusyChange?.(true); setError('');
     try {
       if (file.type !== 'application/pdf' || file.size > 3 * 1024 * 1024) throw new Error('Choose a PDF under 3 MB');
@@ -36,6 +45,8 @@ export default function PdfPicker({ initialItems, value, onChange, onBusyChange,
   }
   async function remove() {
     if (!value || !window.confirm('Delete this PDF?')) return;
+    ++revision.current;
+    setRefreshing(false);
     setBusy(true); onBusyChange?.(true); setError('');
     try {
       const response = await fetch(`/api/admin/documents/${value}`, { method: 'DELETE' });
