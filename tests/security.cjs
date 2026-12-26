@@ -19,6 +19,21 @@ test('passkey origin stays HTTPS in production except for the isolated CI browse
   assert.throws(() => configFor({ NODE_ENV: 'production', GITHUB_ACTIONS: 'true', PORTFOLIO_CI_FIXTURE: '1', VERCEL_ENV: 'production', ADMIN_PASSKEY_ORIGIN: 'http://localhost:3000', ADMIN_PASSKEY_RP_ID: 'localhost' })());
 });
 
+test('scheduled integrity check rejects missing and invalid secrets before reading data', async () => {
+  let checks = 0;
+  const secret = 'a'.repeat(32);
+  const route = loadSource({
+    [sourcePath('src/app/_observability/integrity.ts')]: { checkDocumentIntegrity: async () => { checks++; return { ok: true, issues: [] }; } },
+    [sourcePath('src/app/_observability/alerts.ts')]: { recordAlert: async () => {} },
+  }, { CRON_SECRET: secret })('src/app/api/cron/document-integrity/route.ts');
+  const url = 'https://portfolio.example.com/api/cron/document-integrity';
+  assert.equal((await route.GET(new Request(url))).status, 401);
+  assert.equal((await route.GET(new Request(url, { headers: { authorization: 'Bearer invalid' } }))).status, 401);
+  assert.equal(checks, 0);
+  assert.equal((await route.GET(new Request(url, { headers: { authorization: `Bearer ${secret}` } }))).status, 200);
+  assert.equal(checks, 1);
+});
+
 test('document resource schemas require UUID links and keep media in resource fields', () => {
   const document = '11111111-1111-4111-8111-111111111111';
   const resume = validation.resumeInput({ title: 'Backend Resume', brief: 'Summary', document, categories: ['Backend'], image_url: '/old.png' });
