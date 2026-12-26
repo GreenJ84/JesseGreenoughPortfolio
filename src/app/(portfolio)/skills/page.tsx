@@ -12,16 +12,23 @@ export const revalidate = 3600;
 
 const page = async () => {
   const skills = await getPublicSkills();
+  const grouped = new Map<string, typeof skills>();
+  for (const skill of skills) {
+    const group = grouped.get(skill.category) ?? [];
+    group.push(skill);
+    grouped.set(skill.category, group);
+  }
+  const visibleCategories = skillCategories.filter(category => grouped.get(category)?.length);
 
   return (
     <main
       className="scrollSnapContainer"
     >
       <header className={css.pageHeader}><h1>Skills &amp; tools</h1><p>Rust and backend security are my focus, supported by full-stack and frontend experience.</p><p className={css.ratingLegend}><strong>Proficiency scale</strong><span>1/5 · Have used</span><span>3/5 · Working knowledge</span><span>5/5 · Expert</span></p></header>
-      <SkillsNav sections={skillCategories.filter(category => skills.some(skill => skill.category === category))}/>
-      {skillCategories.filter(category => skills.some(skill => skill.category === category)).map(
+      <SkillsNav sections={visibleCategories}/>
+      {visibleCategories.map(
         category =>{
-          const data = skills.filter(skill => skill.category === category);
+          const data = grouped.get(category) ?? [];
           return <section
             id={category}
             key={category}
