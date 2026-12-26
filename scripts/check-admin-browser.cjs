@@ -5,7 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 const requireDisposableBrowser = require('./require-disposable-browser.cjs');
 
-const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+const base = process.env.SMOKE_BASE_URL || 'http://localhost:3000';
 requireDisposableBrowser(base);
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -47,7 +47,8 @@ requireDisposableBrowser(base);
     const raceForm = page.getByRole('dialog');
     await raceForm.getByLabel('Upload PDF').setInputFiles({ name: 'ci-race.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([file, Buffer.from(`\n% race ${randomUUID()}\n`)]) });
     const raceSelect = raceForm.getByLabel('Choose an uploaded PDF');
-    await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] select')].some(select => select.value && [...select.options].some(option => option.value === select.value)), undefined, { timeout: 15000 });
+    try { await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] select')].some(select => select.value && [...select.options].some(option => option.value === select.value)), undefined, { timeout: 15000 }); }
+    catch { throw new Error(`PDF picker upload did not select a file: ${(await raceForm.locator('[role="alert"]').allTextContents()).join('; ')}`); }
     const raceId = await raceSelect.inputValue();
     const refreshFinished = page.waitForResponse(response => response.url().endsWith('/api/admin/documents') && response.request().method() === 'GET');
     releaseRefresh();
