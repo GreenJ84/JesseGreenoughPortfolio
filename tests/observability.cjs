@@ -56,9 +56,9 @@ test('document integrity checks every linked resource and preview', async () => 
     resume: [{ _id: 'r1', document: 'good', previewImage: '/api/documents/good/preview' }, { _id: 'r2', document: 'missing' }],
     certification: [{ _id: 'c1', document: 'good', verificationUrl: 'https://example.com' }],
     project: [{ _id: 'p1', document: 'missing', github_url: 'javascript:invalid' }],
-    pdfData: [{ _id: 'good' }],
+    pdfData: [{ _id: 'good', hasPreview: false }],
   };
-  const integrity = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB_INFO: { collections: { RES: 'resume', CERT: 'certification', PROJ: 'project', PDF: 'pdfData' } }, DB: { collection: name => ({ find: () => ({ toArray: async () => rows[name] }) }) } } })('src/app/_observability/integrity.ts');
+  const integrity = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB_INFO: { collections: { RES: 'resume', CERT: 'certification', PROJ: 'project', PDF: 'pdfData' } }, DB: { collection: name => ({ find: () => ({ toArray: async () => rows[name] }), aggregate: () => ({ toArray: async () => rows[name] }) }) } } })('src/app/_observability/integrity.ts');
   const result = await integrity.checkDocumentIntegrity();
   assert.equal(result.ok, false);
   assert.equal(result.checked.resumes, 2);
@@ -67,4 +67,10 @@ test('document integrity checks every linked resource and preview', async () => 
   assert.ok(result.issues.some(issue => issue.includes('p1')));
   assert.ok(result.issues.some(issue => issue.includes('preview')));
   assert.ok(result.issues.some(issue => issue.includes('GitHub URL')));
+});
+
+test('document integrity accepts existing safe internal project links', async () => {
+  const rows = { resume: [], certification: [], project: [{ _id: 'p1', github_url: '/projects' }], pdfData: [] };
+  const integrity = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB_INFO: { collections: { RES: 'resume', CERT: 'certification', PROJ: 'project', PDF: 'pdfData' } }, DB: { collection: name => ({ find: () => ({ toArray: async () => rows[name] }), aggregate: () => ({ toArray: async () => rows[name] }) }) } } })('src/app/_observability/integrity.ts');
+  assert.equal((await integrity.checkDocumentIntegrity()).ok, true);
 });

@@ -3,6 +3,7 @@ import { DB, DB_INFO } from '../_utils/Database';
 
 type Reference = { _id: unknown; document?: string; previewImage?: string; verificationUrl?: string; deployed_url?: string; github_url?: string };
 function validPublicUrl(value: string): boolean {
+  if (/^\/(?!\/)/.test(value)) return !/[\s\\\u0000-\u001f]/.test(value);
   try { return ['http:', 'https:'].includes(new URL(value).protocol); }
   catch { return false; }
 }
@@ -11,9 +12,11 @@ export async function checkDocumentIntegrity() {
     DB.collection<Reference>(DB_INFO.collections.RES).find({}, { projection: { document: 1, previewImage: 1 } }).toArray(),
     DB.collection<Reference>(DB_INFO.collections.CERT).find({}, { projection: { document: 1, verificationUrl: 1 } }).toArray(),
     DB.collection<Reference>(DB_INFO.collections.PROJ).find({}, { projection: { document: 1, deployed_url: 1, github_url: 1 } }).toArray(),
-    DB.collection<{ _id: string; preview?: unknown }>(DB_INFO.collections.PDF).find({}, { projection: { _id: 1, preview: 1 } }).toArray(),
+    DB.collection(DB_INFO.collections.PDF).aggregate<{ _id: string; hasPreview: boolean }>([
+      { $project: { _id: 1, hasPreview: { $ne: [{ $type: '$preview' }, 'missing'] } } },
+    ]).toArray(),
   ]);
-  const files = new Map(pdfs.map(pdf => [pdf._id, Boolean(pdf.preview)]));
+  const files = new Map(pdfs.map(pdf => [pdf._id, pdf.hasPreview]));
   const issues: string[] = [];
   for (const [kind, rows] of [['resume', resumes], ['certification', certifications], ['project', projects]] as const) {
     for (const row of rows) {
