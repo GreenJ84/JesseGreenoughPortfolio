@@ -14,6 +14,7 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
   const title = `CI Resume ${randomUUID().slice(0, 8)}`;
   const certificateTitle = `CI Certificate ${randomUUID().slice(0, 8)}`;
   let pdfId;
+  let replacementId;
   try {
     assert.equal((await context.request.get('/api/admin/documents')).status(), 401);
     await page.goto('/admin/login');
@@ -52,19 +53,37 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
     await certification.getByLabel('Choose an uploaded PDF').selectOption(pdfId);
     await certification.getByRole('button', { name: 'Create' }).click();
     await certification.waitFor({ state: 'hidden' });
+
+    const replacement = await context.request.post('/api/admin/documents', { headers: { origin: base }, multipart: {
+      file: { name: 'ci-replacement.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([file, Buffer.from(`\n% replacement ${randomUUID()}\n`)]) },
+      preview: { name: 'preview.jpg', mimeType: 'image/jpeg', buffer: preview },
+    } });
+    assert.equal(replacement.status(), 201);
+    replacementId = (await replacement.json()).id;
+    await page.goto('/admin/data/resumes');
+    await page.getByRole('button', { name: `Edit ${title}` }).click();
+    const replacementForm = page.getByRole('dialog');
+    await replacementForm.getByLabel('Choose an uploaded PDF').selectOption(replacementId);
+    await replacementForm.getByRole('button', { name: 'Save', exact: true }).click();
+    await replacementForm.waitFor({ state: 'hidden' });
+
+    await page.goto('/admin/data/certifications');
     await page.getByRole('button', { name: `Edit ${certificateTitle}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.equal((await context.request.delete(`/api/admin/documents/${pdfId}`, { headers: { origin: base } })).status(), 204);
+    pdfId = undefined;
 
     await page.goto('/admin/data/resumes');
     await page.getByRole('button', { name: `Edit ${title}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
-    assert.equal((await context.request.delete(`/api/admin/documents/${pdfId}`, { headers: { origin: base } })).status(), 204);
-    pdfId = undefined;
+    assert.equal((await context.request.delete(`/api/admin/documents/${replacementId}`, { headers: { origin: base } })).status(), 204);
+    replacementId = undefined;
   } finally {
     if (pdfId) await context.request.delete(`/api/admin/documents/${pdfId}`, { headers: { origin: base } }).catch(() => {});
+    if (replacementId) await context.request.delete(`/api/admin/documents/${replacementId}`, { headers: { origin: base } }).catch(() => {});
     await browser.close();
   }
-  console.log('Admin PDF upload, reuse across resources, protected deletion, and cleanup passed');
+  console.log('Admin PDF upload, reuse, replacement, protected deletion, and cleanup passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
