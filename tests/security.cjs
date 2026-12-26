@@ -10,6 +10,15 @@ const validEducation = { title: 'Degree', brief: 'College', description: '', log
 const validCertification = { title: 'Certificate', brief: 'Issuer', priority: 1, date: '2025', description: 'Description', image: '', verificationUrl: '', techs: [] };
 const validWork = { title: 'Engineer', brief: 'Company', location: 'Remote', start_date: '2025-01', primary: true, logo: '', details: [] };
 
+test('passkey origin stays HTTPS in production except for the isolated CI browser fixture', () => {
+  const mocks = { [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => ({}) } }, [sourcePath('src/app/_security/token.ts')]: { authConfig: () => ({ username: 'owner' }) } };
+  const configFor = env => loadSource(mocks, env)('src/app/_security/passkeys.ts').passkeyConfig;
+  assert.throws(() => configFor({ NODE_ENV: 'production', ADMIN_PASSKEY_ORIGIN: 'http://localhost:3000', ADMIN_PASSKEY_RP_ID: 'localhost' })());
+  assert.equal(configFor({ NODE_ENV: 'production', ADMIN_PASSKEY_ORIGIN: 'https://portfolio.example.com', ADMIN_PASSKEY_RP_ID: 'portfolio.example.com' })().origin, 'https://portfolio.example.com');
+  assert.equal(configFor({ NODE_ENV: 'production', GITHUB_ACTIONS: 'true', PORTFOLIO_CI_FIXTURE: '1', ADMIN_PASSKEY_ORIGIN: 'http://localhost:3000', ADMIN_PASSKEY_RP_ID: 'localhost' })().rpID, 'localhost');
+  assert.throws(() => configFor({ NODE_ENV: 'production', GITHUB_ACTIONS: 'true', PORTFOLIO_CI_FIXTURE: '1', VERCEL_ENV: 'production', ADMIN_PASSKEY_ORIGIN: 'http://localhost:3000', ADMIN_PASSKEY_RP_ID: 'localhost' })());
+});
+
 test('document resource schemas require UUID links and keep media in resource fields', () => {
   const document = '11111111-1111-4111-8111-111111111111';
   const resume = validation.resumeInput({ title: 'Backend Resume', brief: 'Summary', document, categories: ['Backend'], image_url: '/old.png' });

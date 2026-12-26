@@ -62,7 +62,7 @@ jobs:
           cp -R .next/static .next/standalone/.next/static
           cp -R public .next/standalone/public
           rm -f .next/standalone/.env .next/standalone/.env.local
-          PORT=3000 HOSTNAME=127.0.0.1 node .next/standalone/server.js > /tmp/portfolio-ci-server.log 2>&1 &
+          PORT=3000 HOSTNAME=127.0.0.1 PORTFOLIO_CI_FIXTURE=1 ADMIN_PASSKEY_ORIGIN=http://localhost:3000 ADMIN_PASSKEY_RP_ID=localhost node .next/standalone/server.js > /tmp/portfolio-ci-server.log 2>&1 &
           for i in $(seq 1 40); do
             if curl --fail --silent http://127.0.0.1:3000/admin/login > /dev/null; then break; fi
             sleep 1
