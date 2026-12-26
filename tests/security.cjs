@@ -188,14 +188,15 @@ test('shared limiter enforces the limit across callers and fails closed on stora
 
 function contactHarness({ sendError = false, rateError = false, rejected = false, brokenStorage = false } = {}) {
   const sent = [];
+  const limits = [];
   class RateLimitError extends Error { retryAfter = 60; }
   const route = loadSource({
     'next/server': { NextResponse: Response },
     nodemailer: { createTransport: () => ({ sendMail: async mail => { sent.push(mail); if (sendError) throw new Error('secret SMTP provider failure'); return { accepted: rejected ? [] : ['owner@example.com'], rejected: rejected ? ['owner@example.com'] : [] }; }, close() {} }) },
-    [sourcePath('src/app/_security/rateLimit.ts')]: { clientIdentity: () => undefined, rateLimit: async () => { if (rateError) throw new RateLimitError('Slow down'); if (brokenStorage) throw new Error('Mongo failure'); }, RateLimitError },
+    [sourcePath('src/app/_security/rateLimit.ts')]: { clientIdentity: () => undefined, rateLimit: async (...args) => { limits.push(args); if (rateError) throw new RateLimitError('Slow down'); if (brokenStorage) throw new Error('Mongo failure'); }, RateLimitError },
     [sourcePath('src/app/_observability/alerts.ts')]: { recordAlert: async () => {} },
   }, { USER_EMAIL: 'sender@example.com', CONTACT_EMAIL: 'owner@example.com', USER_PASS: 'mail-secret' })('src/app/api/sendEmail/route.ts');
-  return { sent, post(body, headers = {}, raw) {
+  return { sent, limits, post(body, headers = {}, raw) {
     const req = new Request('https://portfolio.test/api/sendEmail', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: raw ?? JSON.stringify(body) });
     req.nextUrl = new URL(req.url);
     return route.POST(req);
@@ -228,6 +229,11 @@ test('contact blocks malformed payloads, oversized chunked bodies, cross-origin 
   assert.equal((await harness.post(contact, { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.equal((await harness.post({ ...contact, website: 'spam.test' })).status, 201);
   assert.equal(harness.sent.length, 0);
+  assert.equal(harness.limits.length, 0, 'Invalid and honeypot requests must not consume the shared mail limit');
+  const valid = contactHarness();
+  assert.equal((await valid.post(contact)).status, 201);
+  assert.deepEqual(valid.limits.map(call => call[0]), ['contact-sender', 'contact-global']);
+  assert.equal(valid.limits[1][2], 200);
   const limited = await contactHarness({ rateError: true }).post(contact);
   assert.equal(limited.status, 429);
   assert.equal(limited.headers.get('retry-after'), '60');

@@ -15,13 +15,13 @@ export async function POST(req: NextRequest) {
   const origin = req.headers.get('origin');
   if ((origin && origin !== req.nextUrl.origin) || req.headers.get('sec-fetch-site') === 'cross-site') return respond('Request not allowed', 403);
   try {
-    // Aggregate cap still applies when no trustworthy client address is available.
-    await rateLimit('contact-global', 'contact', 20, 3600);
-    const identity = clientIdentity(req.headers);
-    if (identity) await rateLimit('contact-client', identity, 3, 900);
     const body = contactInput(await boundedJson(req));
     if (body.website) return respond('Email sent', 201); // Honeypot: no email is generated.
+    const identity = clientIdentity(req.headers);
+    if (identity) await rateLimit('contact-client', identity, 3, 900);
     await rateLimit('contact-sender', body.sender.toLowerCase(), 3, 900);
+    // A high aggregate limit remains a circuit breaker if client identity is unavailable.
+    await rateLimit('contact-global', 'contact', 200, 3600);
     let user: string;
     let recipient: string;
     try {
