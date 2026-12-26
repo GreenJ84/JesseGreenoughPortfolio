@@ -11,6 +11,8 @@ interface StoredPdfDocument extends PdfDocument {
   data: Binary;
   preview?: Binary;
   previewMime?: 'image/webp';
+  lockOwner?: string;
+  lockUntil?: Date;
 }
 const documents = DB.collection<StoredPdfDocument>(DB_INFO.collections.PDF);
 let digestIndex: Promise<string> | undefined;
@@ -45,6 +47,27 @@ export async function savePdf(bytes: Buffer, filename: string, preview?: Buffer)
 export async function getPdf(id: string) { return documents.findOne({ _id: documentId(id) }, { projection: { preview: 0, previewMime: 0 } }); }
 export async function getPdfPreview(id: string) { return documents.findOne({ _id: documentId(id) }, { projection: { preview: 1, previewMime: 1 } }); }
 export async function pdfExists(id: string) { return Boolean(await documents.findOne({ _id: documentId(id) }, { projection: { _id: 1 } })); }
+// All operations that attach or delete a PDF take the same database-backed lock.
+// This also works with standalone development MongoDB, where transactions do not.
+export async function withPdfReference<T>(id: string, action: (owner: string) => Promise<T>): Promise<T> {
+  const _id = documentId(id);
+  const owner = randomUUID();
+  let acquired = false;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const now = new Date();
+    const result = await documents.findOneAndUpdate(
+      { _id, $or: [{ lockOwner: { $exists: false } }, { lockUntil: { $lt: now } }] },
+      { $set: { lockOwner: owner, lockUntil: new Date(now.getTime() + 300_000) } },
+      { projection: { _id: 1 }, returnDocument: 'after' },
+    );
+    if (result) { acquired = true; break; }
+    if (!await pdfExists(_id)) throw new ValidationError('Selected PDF does not exist');
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  if (!acquired) throw new ValidationError('PDF is busy; try again');
+  try { return await action(owner); }
+  finally { await documents.updateOne({ _id, lockOwner: owner }, { $unset: { lockOwner: '', lockUntil: '' } }); }
+}
 export async function renamePdf(id: string, filename: string) {
   const safeName = filename.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120);
   if (!safeName.toLowerCase().endsWith('.pdf') || safeName.length < 5) throw new ValidationError('Enter a PDF filename');
@@ -56,11 +79,14 @@ export async function listPdfs(): Promise<PdfDocumentOption[]> {
 }
 export async function deletePdf(id: string) {
   const _id = documentId(id);
-  const [resume, cert, project] = await Promise.all([
-    DB.collection(DB_INFO.collections.RES).findOne({ document: _id }, { projection: { _id: 1 } }),
-    DB.collection(DB_INFO.collections.CERT).findOne({ document: _id }, { projection: { _id: 1 } }),
-    DB.collection(DB_INFO.collections.PROJ).findOne({ document: _id }, { projection: { _id: 1 } }),
-  ]);
-  if (resume || cert || project) throw new ValidationError('This PDF is linked to a resource');
-  return documents.deleteOne({ _id });
+  if (!await pdfExists(_id)) return { deletedCount: 0 };
+  return withPdfReference(_id, async owner => {
+    const [resume, cert, project] = await Promise.all([
+      DB.collection(DB_INFO.collections.RES).findOne({ document: _id }, { projection: { _id: 1 } }),
+      DB.collection(DB_INFO.collections.CERT).findOne({ document: _id }, { projection: { _id: 1 } }),
+      DB.collection(DB_INFO.collections.PROJ).findOne({ document: _id }, { projection: { _id: 1 } }),
+    ]);
+    if (resume || cert || project) throw new ValidationError('This PDF is linked to a resource');
+    return documents.deleteOne({ _id, lockOwner: owner });
+  });
 }

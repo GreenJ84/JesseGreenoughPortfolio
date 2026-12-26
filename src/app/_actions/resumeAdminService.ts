@@ -2,8 +2,8 @@
 import { ObjectId } from 'mongodb';
 import { updateTag } from 'next/cache';
 import { requireAdmin } from '../_security/session';
-import { objectId, resumeInput, ValidationError } from '../_security/validation';
-import { pdfExists } from '../_lib/pdfDocuments';
+import { objectId, resumeInput } from '../_security/validation';
+import { withPdfReference } from '../_lib/pdfDocuments';
 import type { Resume } from '../_lib/_types';
 import { DB, DB_INFO } from '../_utils/Database';
 import { recordAdminEvent } from '../_observability/metrics';
@@ -16,11 +16,12 @@ export async function getAllResumes(): Promise<Resume[]> {
 export async function saveResume(input: unknown) {
   const admin = await requireAdmin();
   const { id, ...data } = resumeInput(input);
-  if (!await pdfExists(data.document)) throw new ValidationError('Upload or select an existing PDF');
-  if (id) {
-    const result = await resumes.updateOne({ _id: new ObjectId(id) }, { $set: data, ...(!data.previewImage ? { $unset: { previewImage: '' } } : {}) });
-    if (!result.matchedCount) throw new Error('Resume not found');
-  } else await resumes.insertOne(data);
+  await withPdfReference(data.document, async () => {
+    if (id) {
+      const result = await resumes.updateOne({ _id: new ObjectId(id) }, { $set: data, ...(!data.previewImage ? { $unset: { previewImage: '' } } : {}) });
+      if (!result.matchedCount) throw new Error('Resume not found');
+    } else await resumes.insertOne(data);
+  });
   await recordAdminEvent(admin.username, id ? 'update' : 'create', 'resume', id);
   for (const tag of ['totalResumes', 'resumes', 'resumeFilterOptions', 'resumesByCategory']) updateTag(tag);
 }

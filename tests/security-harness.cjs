@@ -11,7 +11,7 @@ exports.loadSource = function loadSource(mocks = {}, env = {}) {
   const context = vm.createContext({
     process: { env }, console: { ...console, error() {} },
     Buffer, Date, Error, URL, URLSearchParams, FormData, File, Blob, Headers, Request, Response, fetch: mocks.fetch ?? fetch,
-    TextEncoder, TextDecoder, Uint8Array, ReadableStream, AbortController, AbortSignal,
+    TextEncoder, TextDecoder, Uint8Array, ReadableStream, AbortController, AbortSignal, setTimeout,
   });
   function load(file) {
     file = file.startsWith('/') ? file : path.join(root, file);
