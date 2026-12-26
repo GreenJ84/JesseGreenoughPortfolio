@@ -50,3 +50,20 @@ test('visitor identity ignores forged and expired cookies while preserving a sig
   assert.notEqual(identity.visitorForDay(`${first.cookie.slice(0, -1)}${first.cookie.endsWith('0') ? '1' : '0'}`, '2026-11-30').id, first.id);
   assert.notEqual(identity.visitorForDay(first.cookie, '2026-12-01').id, first.id);
 });
+
+test('document integrity checks every linked resource and preview', async () => {
+  const rows = {
+    resume: [{ _id: 'r1', document: 'good', previewImage: '/api/documents/good/preview' }, { _id: 'r2', document: 'missing' }],
+    certification: [{ _id: 'c1', document: 'good', verificationUrl: 'https://example.com' }],
+    project: [{ _id: 'p1', document: 'missing' }],
+    pdfData: [{ _id: 'good' }],
+  };
+  const integrity = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB_INFO: { collections: { RES: 'resume', CERT: 'certification', PROJ: 'project', PDF: 'pdfData' } }, DB: { collection: name => ({ find: () => ({ toArray: async () => rows[name] }) }) } } })('src/app/_observability/integrity.ts');
+  const result = await integrity.checkDocumentIntegrity();
+  assert.equal(result.ok, false);
+  assert.equal(result.checked.resumes, 2);
+  assert.equal(result.issues.length, 3);
+  assert.ok(result.issues.some(issue => issue.includes('r2')));
+  assert.ok(result.issues.some(issue => issue.includes('p1')));
+  assert.ok(result.issues.some(issue => issue.includes('preview')));
+});

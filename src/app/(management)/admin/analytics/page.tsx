@@ -4,32 +4,35 @@ import { recentVisits, recentAdminEvents, publicRoutes } from '@/app/_observabil
 import { recentAlerts } from '@/app/_observability/alerts';
 import { ownerPasskeys } from '@/app/_security/passkeys';
 import { checkHealth } from '@/app/_observability/health';
+import { checkDocumentIntegrity } from '@/app/_observability/integrity';
 import Navigation from '../_components/Navigation';
 import styles from './Analytics.module.css';
 
 export default async function AnalyticsPage() {
   await requireOwnerPage();
-  const [visits, events, operationalAlerts, health, keys] = await Promise.all([
+  const [visits, events, operationalAlerts, health, integrity, keys] = await Promise.all([
     recentVisits().catch(() => []),
     recentAdminEvents().catch(() => []),
     recentAlerts().catch(() => []),
     checkHealth(),
+    checkDocumentIntegrity().catch(() => ({ ok: false, checked: null, issues: ['Document integrity check unavailable'] })),
     ownerPasskeys().then(value => value.length).catch(() => 0),
   ]);
   const total = visits.reduce((sum, item) => sum + item.views, 0);
   const unique = visits.filter(item => item.route === '*').reduce((sum, item) => sum + (item.uniqueVisitors ?? 0), 0);
   const alerts = [
-    ...(!health.ok ? [`Data health check failed${health.missing.length ? `: ${health.missing.join(', ')}` : ''}${!health.documentLink ? '; resume PDF link missing' : ''}`] : []),
+    ...(!health.ok ? [`Availability check failed${health.missing.length ? `: ${health.missing.join(', ')}` : ''}`] : []),
+    ...integrity.issues,
     ...(!process.env.USER_EMAIL || !process.env.USER_PASS || !process.env.CONTACT_EMAIL ? ['Contact email is not configured'] : []),
     ...(keys < 2 ? ['Add a second owner passkey for recovery'] : []),
     ...operationalAlerts.map(alert => `${alert.kind}: ${alert.count} event(s) at ${alert.lastAt.toISOString()}`),
   ];
   return <><Navigation /><main className={styles.page}>
     <header className={styles.header}><h1>Site metrics and alerts</h1>
-      <p>Last seven UTC days: {total.toLocaleString()} page views and {unique.toLocaleString()} daily unique visits. Counts exclude browsers with Do Not Track. A random browser ID resets daily; no IP address or fingerprint is stored.</p>
+      <p>Last seven UTC days: {total.toLocaleString()} page views and approximately {unique.toLocaleString()} daily unique visits. Counts exclude browsers with Do Not Track. A signed visitor cookie resets daily; no IP address or fingerprint is stored.</p>
     </header>
     <div className={styles.grid}>
-    <section className={styles.panel} aria-labelledby="healthHeading"><h2 id="healthHeading">System health</h2><p>{health.ok ? 'Healthy' : 'Needs attention'} · Database checks: {health.databaseMs} ms</p><p>PDF links: {health.documentLink ? 'valid' : 'missing'}</p></section>
+    <section className={styles.panel} aria-labelledby="healthHeading"><h2 id="healthHeading">System health</h2><p>{health.ok ? 'Healthy' : 'Needs attention'} · Database checks: {health.databaseMs} ms</p><p>Document integrity: {integrity.ok ? 'valid' : 'needs attention'}</p>{integrity.checked && <p>{integrity.checked.resumes} resumes · {integrity.checked.certifications} certifications · {integrity.checked.pdfs} PDFs checked</p>}</section>
     <section className={styles.panel} aria-labelledby="routesHeading"><h2 id="routesHeading">Views by page</h2><ul className={styles.list}>
       {publicRoutes.map(route => <li key={route}><Link href={route}>{route}</Link>: {visits.filter(item => item.route === route).reduce((sum, item) => sum + item.views, 0).toLocaleString()} views · {visits.filter(item => item.route === route).reduce((sum, item) => sum + (item.uniqueVisitors ?? 0), 0).toLocaleString()} daily unique</li>)}
     </ul></section>

@@ -1,7 +1,7 @@
 import 'server-only';
 import { DB } from '../_utils/Database';
 import { emailAddress } from '../_security/validation';
-interface Alert { _id: string; kind: 'login-failures' | 'passkey-failures' | 'contact-delivery'; count: number; firstAt: Date; lastAt: Date }
+interface Alert { _id: string; kind: 'login-failures' | 'passkey-failures' | 'contact-delivery' | 'document-integrity'; count: number; firstAt: Date; lastAt: Date }
 const alerts = DB.collection<Alert>('adminOperationalAlerts');
 export async function recordAlert(kind: Alert['kind'], threshold = 5) {
   try {

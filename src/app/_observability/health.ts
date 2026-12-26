@@ -9,8 +9,6 @@ export async function checkHealth() {
     await DB.command({ ping: 1 });
     const names = new Set((await DB.listCollections({}, { nameOnly: true }).toArray()).map(item => item.name));
     const missing = required.filter(name => !names.has(name));
-    const sample = await DB.collection<{ document?: string }>(DB_INFO.collections.RES).findOne({ document: { $exists: true } }, { projection: { document: 1 } });
-    const linkedPdf = sample?.document ? await DB.collection<{ _id: string }>(DB_INFO.collections.PDF).findOne({ _id: sample.document }, { projection: { _id: 1 } }) : null;
-    return { ok: missing.length === 0 && (!sample || Boolean(linkedPdf)), databaseMs: Math.round(performance.now() - start), missing, documentLink: !sample || Boolean(linkedPdf) };
-  } catch { return { ok: false, databaseMs: Math.round(performance.now() - start), missing: required, documentLink: false }; }
+    return { ok: missing.length === 0, databaseMs: Math.round(performance.now() - start), missing };
+  } catch { return { ok: false, databaseMs: Math.round(performance.now() - start), missing: required }; }
 }
