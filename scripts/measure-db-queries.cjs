@@ -34,6 +34,9 @@ const percentile = (values, fraction) => [...values].sort((a, b) => a - b)[Math.
     }
     fs.mkdirSync('test-results', { recursive: true });
     fs.writeFileSync('test-results/database-queries.json', JSON.stringify(report, null, 2) + '\n');
+    // The synthetic fixture is small; catch connection and query regressions,
+    // while retaining explain evidence for index review as data grows.
+    for (const item of report) assert.ok(item.p95Ms <= 100, `${item.name} p95 ${item.p95Ms}ms exceeds 100ms`);
     console.log(JSON.stringify(report, null, 2));
   } finally { await client.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

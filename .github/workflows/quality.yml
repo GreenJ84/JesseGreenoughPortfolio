@@ -73,7 +73,7 @@ jobs:
           node scripts/check-portfolio-browser.cjs
           PORTFOLIO_CI_FIXTURE=1 node scripts/check-admin-browser.cjs
           PORTFOLIO_CI_FIXTURE=1 ADMIN_PASSKEY_ORIGIN=http://localhost:3000 ADMIN_PASSKEY_RP_ID=localhost node scripts/check-passkey-browser.cjs
-          PERF_BASE_URL=http://127.0.0.1:3000 PERF_RUNS=1 PERF_ROUTES=/,/skills,/projects PERF_OUTPUT=test-results/performance.json npm run perf:browser
+          PERF_BASE_URL=http://127.0.0.1:3000 PERF_RUNS=3 PERF_ROUTES=/,/skills,/projects PERF_OUTPUT=test-results/performance.json npm run perf:browser
           node scripts/compare-performance.cjs
           node scripts/measure-db-queries.cjs
       - name: Check pinned container base digests
