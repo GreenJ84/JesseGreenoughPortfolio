@@ -36,7 +36,7 @@ CI also checks routes, browser interactions, accessibility, SEO, performance, an
 
 ## Deployment
 
-Set database, authentication, mail, and Cloudinary values in the hosting platform's secrets or environment manager. The application reads the canonical collections and `pdfData`, so they must contain verified records before a deployment that uses them receives traffic. Legacy collections remain for rollback until the new deployment is confirmed healthy and a snapshot is saved. The Dockerfile provides a standalone container for container hosts and CI; Vercel builds the Next.js source directly.
+The site can run on Vercel, a self-hosted Node server, or a container/cloud platform. Each option needs MongoDB, HTTPS, host-managed secrets, and a daily integrity-check scheduler. See the [hosting guide](docs/DEPLOYMENT.md) for build and runtime commands, configuration, monitoring, and the portability limits of this personal site. Use the [deployment review](docs/RELEASE_REVIEW.md) to verify a real deployment.
 
 ## Use this architecture for another portfolio
 
