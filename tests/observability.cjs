@@ -2,6 +2,19 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { loadSource, sourcePath } = require('./security-harness.cjs');
 
+test('operational status reports missing configuration and stale scheduled checks', async () => {
+  let run = null;
+  const collection = { findOne: async () => run, updateOne: async (_filter, change) => { run = change.$set; } };
+  const operations = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } } },
+    { USER_EMAIL: 'sender@example.com', USER_PASS: 'password', CONTACT_EMAIL: 'recipient@example.com', CRON_SECRET: 'a'.repeat(16) })('src/app/_observability/operations.ts');
+  assert.equal((await operations.operationalChecks()).integrityRecent, false);
+  assert.equal((await operations.operationalChecks()).contact, true);
+  assert.equal((await operations.operationalChecks()).media, false);
+  await operations.recordIntegrityRun(true, 0);
+  assert.equal((await operations.operationalChecks()).integrityRecent, true);
+  assert.equal((await operations.operationalChecks()).integrityOk, true);
+});
+
 test('operational alerts aggregate by hour without sending when no alert address is configured', async () => {
   const records = new Map();
   const collection = {

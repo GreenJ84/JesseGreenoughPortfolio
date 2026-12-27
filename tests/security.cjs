@@ -25,6 +25,7 @@ test('scheduled integrity check rejects missing and invalid secrets before readi
   const route = loadSource({
     [sourcePath('src/app/_observability/integrity.ts')]: { checkDocumentIntegrity: async () => { checks++; return { ok: true, issues: [] }; } },
     [sourcePath('src/app/_observability/alerts.ts')]: { recordAlert: async () => {} },
+    [sourcePath('src/app/_observability/operations.ts')]: { recordIntegrityRun: async () => {} },
   }, { CRON_SECRET: secret })('src/app/api/cron/document-integrity/route.ts');
   const url = 'https://portfolio.example.com/api/cron/document-integrity';
   assert.equal((await route.GET(new Request(url))).status, 401);
