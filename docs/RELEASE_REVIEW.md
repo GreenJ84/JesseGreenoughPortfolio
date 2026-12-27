@@ -18,7 +18,7 @@ The command checks public routes, API responses, the database readiness endpoint
 - Sign in as the owner with a passkey, review Analytics and its operational warnings, and sign out. Use a harmless test record only if CRUD needs verification; remove it afterward.
 - Submit one contact message to the configured mailbox and confirm receipt. Check the admin alert mailbox using an intentional, controlled alert test when appropriate.
 - Confirm the scheduled document integrity check ran within 36 hours and reported no issues. Check host and scheduler logs for the cron response and CSP or server errors.
-- Review production Speed Insights LCP, CLS, and INP once field data is available. Compare the CI performance artifact for the deployed commit with prior releases.
+- Review LCP, CLS, and INP in Speed Insights or the host's field performance tool once data is available. Compare the CI performance artifact for the deployed commit with prior releases.
 
 ## Review record
 
