@@ -1,4 +1,3 @@
-// TODO: Update styling logic gor route
 
 import { getPublicSkills } from '@/app/_actions/skillService';
 import { skillCategories } from '@/app/_lib/skillCatalog';

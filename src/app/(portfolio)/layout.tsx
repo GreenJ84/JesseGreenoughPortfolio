@@ -1,6 +1,5 @@
 /** @format */
 
-// TODO: Implement streaming and preloading where needed in the application
 import React from 'react';
 import { connection } from 'next/server';
 import { Metadata, Viewport } from 'next';

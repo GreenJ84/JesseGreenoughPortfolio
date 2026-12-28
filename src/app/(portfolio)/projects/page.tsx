@@ -1,6 +1,5 @@
 /** @format */
 
-// TODO: Update styling logic gor route
 
 import PageClient from "./PageClient";
 import Footer from '../_layout/Footer/Footer';
