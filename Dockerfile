@@ -22,10 +22,12 @@ RUN --mount=type=secret,id=build_env,target=/app/.env.local,required=true \
 
 # The runtime needs Node and the standalone output, not npm or a shell. Pin its
 # multi-platform index separately from the build image and scan the final image.
-FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:c73ddeb03e1dc2d579aa111c83d6699c6b8b487e35c0c631d4a3a20229fc25ee AS runner
+FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533 AS runner
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
 COPY --from=builder --chown=65532:65532 /app/.next/standalone ./
