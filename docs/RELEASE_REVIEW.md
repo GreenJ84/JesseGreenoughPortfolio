@@ -12,7 +12,7 @@ The command checks public routes, API responses, the database readiness endpoint
 
 ## Manual checks
 
-- Confirm the deployed commit, database target, and environment configuration in the hosting console. Do not expose secret values in the record.
+- Confirm the deployed commit, Node 26 build and function runtime, database target, and environment configuration in the hosting console. Do not expose secret values in the record.
 - Open Home, About, Skills, Projects, Education, Work, and Resumes at mobile and desktop widths. Check both themes, keyboard navigation, carousel controls, filters, and the contact dialog.
 - Open real project images, resume previews and downloads, and external project and certification links.
 - Sign in as the owner with a passkey, review Analytics and its operational warnings, and sign out. Use a harmless test record only if CRUD needs verification; remove it afterward.
@@ -25,6 +25,7 @@ The command checks public routes, API responses, the database readiness endpoint
 | Field | Result |
 | --- | --- |
 | Commit and deployment URL | |
+| Node build and function runtime | |
 | Probe report and time | |
 | Public UI and assets | |
 | Owner access and operations | |

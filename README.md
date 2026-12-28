@@ -16,7 +16,7 @@ The application uses Next.js 16, React 19, TypeScript, MongoDB, CSS Modules, and
 
 ## Local development
 
-Use Node 22.23.5 and npm. Copy [.env-template](.env-template) to a project-root `.env` and replace the placeholders with local development values. Keep credentials out of Git. A local or disposable MongoDB database is needed for data-backed pages; an empty database displays empty resource lists.
+Use Node 26.15.1 and npm 11 (`nvm install` reads [.nvmrc](.nvmrc)). Copy [.env-template](.env-template) to a project-root `.env` and replace the placeholders with local development values. Keep credentials out of Git. A local or disposable MongoDB database is needed for data-backed pages; an empty database displays empty resource lists.
 
 ```sh
 npm ci

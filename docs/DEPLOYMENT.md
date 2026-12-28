@@ -14,7 +14,7 @@ For a new portfolio, follow **Fresh installation** below before starting any of 
 
 ## Requirements shared by every host
 
-- Node.js 22.23.5 and npm for a source or standalone build, or a container runtime for the Docker image. Provide HTTPS at the public edge. The Node server can listen on HTTP behind a trusted TLS reverse proxy.
+- Node.js 26.15.1 and npm 11 for a source or standalone build, or a container runtime for the Docker image. Provide HTTPS at the public edge. The Node server can listen on HTTP behind a trusted TLS reverse proxy.
 - A reachable MongoDB database with the canonical `project`, `certification`, `education`, `work`, `resume`, `skill`, and `pdfData` collections. The default database is `PersonalPortfolio`; a fork can explicitly select another safe name with `PORTFOLIO_DB_NAME`. An empty database is useful for development, but `/api/health` returns 503 until the required collections exist.
 - A database user able to read and write portfolio records and create indexes for sessions, rate limits, metrics, and operational checks. Use a separate, least-privilege account for each environment. Data copy and migration commands are manual; see [document storage](DOCUMENT_STORAGE.md).
 - Secret values supplied by the host's environment or secret manager. Use [`.env-template`](../.env-template) as the variable inventory, not as a production credential file. The minimum application configuration is `DB_CONN_STRING`, `JWT_SECRET`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`. Configure `ADMIN_PASSKEY_ORIGIN` and `ADMIN_PASSKEY_RP_ID` before enrolling passkeys. Contact mail, Cloudinary admin uploads, alert mail, and the scheduled integrity check need the corresponding variables in the template.
@@ -35,7 +35,7 @@ The app does not create a database or seed public profile records automatically.
 
 ## Vercel
 
-Import the repository as a Next.js project and set production and preview variables in the Vercel project environment settings. Vercel builds the source; it does not use the Dockerfile. Set the production passkey origin to the production domain. A preview domain needs its own passkey registration if owner access is tested there. `vercel.json` registers the daily document-integrity cron; set `CRON_SECRET` so its bearer check succeeds.
+Import the repository as a Next.js project and set production and preview variables in the Vercel project environment settings. Select Node.js 26 in the project's Build and Deployment settings, and verify the build log uses Node 26 and npm 11. Vercel builds the source; it does not use the Dockerfile or its pinned runtime image. Set the production passkey origin to the production domain. A preview domain needs its own passkey registration if owner access is tested there. `vercel.json` registers the daily document-integrity cron; set `CRON_SECRET` so its bearer check succeeds.
 
 Deploy only after the target database contains verified canonical data. Run the [deployment review](RELEASE_REVIEW.md) against the preview and then the production URL. Keep preview database credentials separate from production when preview writes are possible.
 
@@ -69,7 +69,7 @@ The paths are examples. Create `build.env` and `runtime.env` from the variable i
 
 On a managed container service, use its secret injection rather than an `--env-file` stored in the image. Expose container port 3000 behind the platform's HTTPS ingress. Configure health checks against `/api/health`, a restart policy, logs, and an external daily scheduler. Container replicas share MongoDB-backed sessions and rate limits; do not give each replica a separate database. The Docker image does not run migration commands or a cron daemon.
 
-Any cloud host that supports Node 22 and an HTTPS ingress can use the standalone procedure instead of Docker. Provide persistent MongoDB separately; local filesystem writes are not the portfolio data store.
+Any cloud host that supports Node 26 and an HTTPS ingress can use the standalone procedure instead of Docker. Provide persistent MongoDB separately; local filesystem writes are not the portfolio data store.
 
 ## Scheduling and monitoring outside Vercel
 
