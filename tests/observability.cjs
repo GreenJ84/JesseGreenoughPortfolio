@@ -13,6 +13,9 @@ test('operational status reports missing configuration and stale scheduled check
   await operations.recordIntegrityRun(true, 0);
   assert.equal((await operations.operationalChecks()).integrityRecent, true);
   assert.equal((await operations.operationalChecks()).integrityOk, true);
+  const invalidMail = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } } },
+    { USER_EMAIL: 'sender@example.com', USER_PASS: 'password', CONTACT_EMAIL: 'recipient@example.com', SMTP_HOST: 'bad host' })('src/app/_observability/operations.ts');
+  assert.equal((await invalidMail.operationalChecks()).contact, false);
 });
 
 test('operational alerts aggregate by hour without sending when no alert address is configured', async () => {
@@ -42,6 +45,30 @@ test('failed operational alert email is visible in stored alert state', async ()
     [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } },
     nodemailer: { createTransport: () => ({ sendMail: async () => { throw new Error('SMTP down'); }, close() {} }) },
   }, { ADMIN_ALERT_EMAIL: 'owner@example.com', USER_EMAIL: 'sender@example.com', USER_PASS: 'secret' })('src/app/_observability/alerts.ts');
+  await alerts.recordAlert('document-integrity', 1);
+  assert.ok(stored.deliveryFailedAt instanceof Date);
+});
+
+test('alert transport setup failures are visible in stored alert state', async () => {
+  let stored;
+  const collection = {
+    findOneAndUpdate: async (filter) => { stored = { _id: filter._id, count: 1 }; return stored; },
+    updateOne: async (_filter, update) => { Object.assign(stored, update.$set); },
+  };
+  const alerts = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } } },
+    { ADMIN_ALERT_EMAIL: 'owner@example.com', USER_EMAIL: 'sender@example.com', USER_PASS: 'secret', SMTP_HOST: 'bad host' })('src/app/_observability/alerts.ts');
+  await alerts.recordAlert('document-integrity', 1);
+  assert.ok(stored.deliveryFailedAt instanceof Date);
+});
+
+test('invalid alert address is recorded as a delivery failure', async () => {
+  let stored;
+  const collection = {
+    findOneAndUpdate: async (filter) => { stored = { _id: filter._id, count: 1 }; return stored; },
+    updateOne: async (_filter, update) => { Object.assign(stored, update.$set); },
+  };
+  const alerts = loadSource({ [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } } },
+    { ADMIN_ALERT_EMAIL: 'invalid', USER_EMAIL: 'sender@example.com', USER_PASS: 'secret' })('src/app/_observability/alerts.ts');
   await alerts.recordAlert('document-integrity', 1);
   assert.ok(stored.deliveryFailedAt instanceof Date);
 });
