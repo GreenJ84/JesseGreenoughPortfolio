@@ -10,6 +10,21 @@ function cachedDomain(entity, initial) {
   let authorizations = 0;
   const auditEvents = [];
   const collection = {
+    aggregate(pipeline) {
+      const counts = field => {
+        const tally = new Map();
+        for (const doc of docs) for (const value of (Array.isArray(doc[field]) ? doc[field] : [doc[field]])) {
+          if (value !== undefined) tally.set(value, (tally.get(value) || 0) + 1);
+        }
+        return [...tally].sort(([a], [b]) => a.localeCompare(b)).map(([_id, count]) => ({ _id, count }));
+      };
+      const facet = pipeline[0]?.$facet;
+      const rows = facet ? [Object.fromEntries(Object.entries(facet).map(([name, stages]) => {
+        const field = stages.find(stage => stage.$unwind)?.$unwind?.slice(1) || stages.find(stage => stage.$group)?.$group?._id?.slice(1);
+        return [name, counts(field)];
+      }))] : counts(pipeline.find(stage => stage.$unwind)?.$unwind?.slice(1));
+      return { toArray: async () => rows };
+    },
     find() {
       let offset = 0, limit = Infinity;
       const cursor = {

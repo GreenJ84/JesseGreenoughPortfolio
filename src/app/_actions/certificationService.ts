@@ -80,38 +80,15 @@ export const getFullAllCertifications = async (): Promise<Certification[]> => {
 
 export const getCertificationFilterOptions = unstable_cache(
   async (): Promise<[string, string]> => {
-    const res: {
-      brief: string;
-      techs: string[];
-    }[] = await certificationDatabase
-      .find()
-      .project<{ brief: string; techs: string[] }>({
-        brief: 1,
-        techs: 1,
-        _id: 0,
-      })
-      .toArray();
-
-    const issuerMap = new Map<string, number>();
-    const techMap = new Map<string, number>();
-    res.map((item) => {
-      if (issuerMap.has(item.brief)) {
-        issuerMap.set(item.brief, issuerMap.get(item.brief)! + 1);
-      } else {
-        issuerMap.set(item.brief, 1);
-      }
-      item.techs.forEach((tech) => {
-        if (techMap.has(tech)) {
-          techMap.set(tech, techMap.get(tech)! + 1);
-        } else {
-          techMap.set(tech, 1);
-        }
-      });
-    });
-
+    const [counts] = await certificationDatabase.aggregate<{ issuers: { _id: string; count: number }[]; techs: { _id: string; count: number }[] }>([{
+      $facet: {
+        issuers: [{ $group: { _id: '$brief', count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
+        techs: [{ $unwind: '$techs' }, { $group: { _id: '$techs', count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
+      },
+    }]).toArray();
     return [
-      JSON.stringify(Array.from(issuerMap.entries())),
-      JSON.stringify(Array.from(techMap.entries())),
+      JSON.stringify((counts?.issuers ?? []).map(item => [item._id, item.count])),
+      JSON.stringify((counts?.techs ?? []).map(item => [item._id, item.count])),
     ];
   },
   ['certificationFilters', ...cacheScope],

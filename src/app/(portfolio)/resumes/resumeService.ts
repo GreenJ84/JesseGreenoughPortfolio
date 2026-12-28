@@ -51,28 +51,12 @@ export const getTopResumes = unstable_cache(
 
 export const getResumeFilterOptions =  unstable_cache(
   async (): Promise<string> => {
-    const res: {
-      categories: string[];
-    }[] = await resumeDatabase
-      .find()
-      .project<{ categories: string[] }>({
-        categories: 1,
-        _id: 0,
-      })
-      .toArray();
-
-    const categoryMap = new Map<string, number>();
-    res.map((item) => {
-      item.categories.forEach((cat) => {
-        if (categoryMap.has(cat)) {
-          categoryMap.set(cat, categoryMap.get(cat)! + 1);
-        } else {
-          categoryMap.set(cat, 1);
-        }
-      });
-    });
-
-    return JSON.stringify(Array.from(categoryMap.entries()));
+    const counts = await resumeDatabase.aggregate<{ _id: string; count: number }>([
+      { $unwind: '$categories' },
+      { $group: { _id: '$categories', count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+    ]).toArray();
+    return JSON.stringify(counts.map(item => [item._id, item.count]));
   },
   ['resumeFilterOptions', ...cacheScope],
   { revalidate: 60, tags: ['resumeFilterOptions'] }

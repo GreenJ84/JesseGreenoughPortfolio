@@ -78,40 +78,15 @@ export const getFullAllProjects = async (): Promise<Project[]> => {
 
 export const getProjectFilters = unstable_cache(
   async (): Promise<[[string, number][], [string, number][]]>  => {
-    const res: {
-      categories: string[];
-      key_techs: string[];
-    }[] = await projectDatabase
-      .find()
-      .project<{ categories: string[]; key_techs: string[] }>({
-        categories: 1,
-        key_techs: 1,
-        _id: 0,
-      })
-      .toArray();
-
-    const categories = new Map<string, number>();
-    const techs = new Map<string, number>();
-    res.map((item) => {
-      item.categories.forEach((category) => {
-        if (categories.has(category)) {
-          categories.set(category, categories.get(category)! + 1);
-        } else {
-          categories.set(category, 1);
-        }
-      });
-      item.key_techs.forEach((tech) => {
-        if (techs.has(tech)) {
-          techs.set(tech, techs.get(tech)! + 1);
-        } else {
-          techs.set(tech, 1);
-        }
-      });
-    });
-
+    const [counts] = await projectDatabase.aggregate<{ categories: { _id: string; count: number }[]; techs: { _id: string; count: number }[] }>([{
+      $facet: {
+        categories: [{ $unwind: '$categories' }, { $group: { _id: '$categories', count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
+        techs: [{ $unwind: '$key_techs' }, { $group: { _id: '$key_techs', count: { $sum: 1 } } }, { $sort: { _id: 1 } }],
+      },
+    }]).toArray();
     return [
-      Array.from(categories.entries()),
-      Array.from(techs.entries()),
+      (counts?.categories ?? []).map(item => [item._id, item.count]),
+      (counts?.techs ?? []).map(item => [item._id, item.count]),
     ];
   },
   [cacheTags.projects.filters, ...cacheScope],
