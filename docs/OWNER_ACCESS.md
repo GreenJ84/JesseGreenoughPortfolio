@@ -8,6 +8,12 @@ The browser ceremony uses short-lived, one-time MongoDB challenges bound to an H
 
 Before deploying, confirm the HTTPS origin, add the two environment variables, enroll two passkeys, test logout and revoked sessions, then disable or rotate the bootstrap password secret. Keep the owner account and recovery process documented privately.
 
+## Offline recovery when every passkey is lost
+
+Keep this procedure with the deployment operator, not in a public admin flow. Verify the owner's identity out of band and take a current database backup. Rotate `ADMIN_PASSWORD` and `JWT_SECRET` in the hosting secret manager; the new signing secret invalidates existing cookies. With an authorized database administration account, remove only records for `ADMIN_USERNAME` from `adminPasskeys` and `adminPasskeyChallenges`, and revoke that owner's `adminSessions`. Do not delete portfolio resource collections. Restart or redeploy with the rotated secrets, sign in using the new bootstrap password, and enroll two separate authenticators at `/admin/settings`. Confirm both can sign in after logout before closing the recovery record. Record the time, operator, and affected collection counts privately, without recording secret values.
+
+Recovery requires database and hosting-console access. The application intentionally has no network-accessible passkey reset route.
+
 The admin analytics page displays recent operational alerts and content changes. `GET /api/health` checks database availability for container monitoring and returns only `ok` or `unavailable`. Set `ADMIN_ALERT_EMAIL` to an owner-controlled address to receive a mail alert when five failed owner logins or passkey verifications occur in an hour, or when contact delivery fails. Without that address, the events remain visible in analytics. Alerts use the existing `USER_EMAIL` and `USER_PASS` mail configuration.
 
 The analytics page checks every resume, certification, and project PDF reference and validates stored public URL shapes separately from the fast availability endpoint. It does not request third-party URLs, since external outages should not mark the portfolio unhealthy. A daily Vercel job calls `/api/cron/document-integrity` at 08:00 UTC. Set a random `CRON_SECRET` of at least 16 characters in the production environment; Vercel sends it as a bearer token. A missing or incorrect secret returns 401. Broken references create an operational alert, with email delivery when `ADMIN_ALERT_EMAIL` is configured.
