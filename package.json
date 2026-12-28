@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "node scripts/start-standalone.cjs",
     "lint": "eslint src",
     "cypress": "cypress run",
     "cypress:full": "cypress run --expose FULL_SPECTRUM=true",

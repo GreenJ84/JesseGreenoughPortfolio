@@ -54,6 +54,8 @@ NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3000 node server.js
 
 Supply secrets through a service manager or secret store at runtime. Keep `.env*` files out of the standalone artifact if the build host had access to them. Run the process under an unprivileged account, restart it on failure, and put a TLS reverse proxy in front of it. Route readiness checks to `/api/health`; a 503 means the database or required collections are unavailable. If using multiple instances, all must use the same database and signing secret.
 
+When starting from a source checkout, `npm run start` copies the public assets into the standalone output, removes build-time `.env*` files from its root, and starts its `server.js`. Supply runtime variables in the process environment. A copied standalone artifact can run `node server.js` directly as shown above.
+
 The example assumes secrets are already present in the build and runtime environments. `HOSTNAME=127.0.0.1` keeps the Node process local to the VM; the reverse proxy terminates TLS and forwards requests to port 3000. Keep the public `Host` and HTTPS scheme when forwarding requests, since admin mutations compare origins. Use your service manager to set `NODE_ENV=production`, `PORT`, `HOSTNAME`, and the application secrets on restart.
 
 ## Containers and cloud platforms
