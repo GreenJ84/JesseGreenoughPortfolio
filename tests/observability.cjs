@@ -32,6 +32,20 @@ test('operational alerts aggregate by hour without sending when no alert address
   assert.equal([...records.values()][0].count, 2);
 });
 
+test('failed operational alert email is visible in stored alert state', async () => {
+  let stored;
+  const collection = {
+    findOneAndUpdate: async (filter, update) => { stored = { _id: filter._id, kind: 'document-integrity', count: 1, ...update.$set }; return stored; },
+    updateOne: async (_filter, update) => { Object.assign(stored, update.$set); },
+  };
+  const alerts = loadSource({
+    [sourcePath('src/app/_utils/Database.ts')]: { DB: { collection: () => collection } },
+    nodemailer: { createTransport: () => ({ sendMail: async () => { throw new Error('SMTP down'); }, close() {} }) },
+  }, { ADMIN_ALERT_EMAIL: 'owner@example.com', USER_EMAIL: 'sender@example.com', USER_PASS: 'secret' })('src/app/_observability/alerts.ts');
+  await alerts.recordAlert('document-integrity', 1);
+  assert.ok(stored.deliveryFailedAt instanceof Date);
+});
+
 test('visitor metrics aggregate views and daily unique visits without storing raw tokens', async () => {
   const calls = [];
   const dedupIds = new Set();

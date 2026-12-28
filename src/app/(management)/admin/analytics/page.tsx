@@ -32,7 +32,7 @@ export default async function AnalyticsPage() {
     ...(!operations.integrityRecent ? ['Scheduled integrity check has not completed in the last 36 hours'] : []),
     ...(operations.integrityRecent && !operations.integrityOk ? ['Last scheduled integrity check failed'] : []),
     ...(keys < 2 ? ['Add a second owner passkey for recovery'] : []),
-    ...operationalAlerts.map(alert => `${alert.kind}: ${alert.count} event(s) at ${alert.lastAt.toISOString()}`),
+    ...operationalAlerts.map(alert => `${alert.kind}: ${alert.count} event(s) at ${alert.lastAt.toISOString()}${alert.deliveryFailedAt ? ' · alert email delivery failed' : ''}`),
   ];
   return <><Navigation /><main className={styles.page}>
     <header className={styles.header}><h1>Site metrics and alerts</h1>
