@@ -16,3 +16,5 @@ Values are medians. All-route generated JavaScript fell from 7,520,575 to 1,345,
 These are controlled local measurements, not current field Core Web Vitals. Mobile used 4× CPU slowdown and 1.6 Mbps / 150 ms networking; external images and activity services used fixed responses. Three samples are directional evidence. The interaction proxy is not field INP. Baseline Home samples included a GitHub calendar hydration mismatch, so the Home improvement includes removing that recovery work. Desktop Skills LCP rose from 48 to 88 ms in this small sample.
 
 Current CI records route and query measurements against synthetic data in `portfolio-quality-evidence`. Production Speed Insights provides field LCP and INP after deployment.
+
+For an all-route client bundle summary, run `npm run analyze` followed by `npm run perf:bundles`. The analyzer build writes `.next/analyze/client.json`; the summary command reads that file and writes `/tmp/portfolio-bundles.json`. Run `npm run build` afterward to restore a normal production build output.

@@ -1,6 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const input = process.env.PERF_BUNDLE_INPUT || '.next/analyze/client.json';
+if (!fs.existsSync(input)) {
+  throw new Error(`Bundle report not found at ${input}. Run npm run analyze before npm run perf:bundles, or set PERF_BUNDLE_INPUT.`);
+}
 const report = JSON.parse(fs.readFileSync(input, 'utf8')).filter(asset => asset.label.endsWith('.js'));
 const summary = {
   scope: 'All generated client JavaScript assets across routes, not the bytes loaded by a single navigation. Gzip totals sum independently compressed assets.',
