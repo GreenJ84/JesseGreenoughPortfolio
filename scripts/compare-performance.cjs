@@ -7,6 +7,7 @@ const output = [];
 // These are lab guardrails for the disposable CI fixture, not field Core Web Vitals.
 const budgets = {
   mobile: { lcpMs: 2500, cls: 0.1, interactionMaxMs: 200, jsTransferredBytes: 400000 },
+  tablet: { lcpMs: 2000, cls: 0.1, interactionMaxMs: 200, jsTransferredBytes: 400000 },
   desktop: { lcpMs: 1500, cls: 0.1, interactionMaxMs: 200, jsTransferredBytes: 400000 },
 };
 for (const sample of current.summary) {

@@ -12,9 +12,10 @@ const routes = (process.env.PERF_ROUTES || '/,/skills').split(',');
 if (routes.some(route => !route.startsWith('/') || route.startsWith('//'))) throw new Error('Routes must be local paths');
 const profiles = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cpu: 4, latency: 150, throughput: 1600000 / 8 },
+  tablet: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cpu: 2, latency: 100, throughput: 3200000 / 8 },
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, cpu: 1, latency: 0, throughput: -1 },
 };
-const selected = (process.env.PERF_PROFILES || 'mobile,desktop').split(',');
+const selected = (process.env.PERF_PROFILES || 'mobile,tablet,desktop').split(',');
 if (selected.some(profile => !profiles[profile])) throw new Error('Unknown performance profile');
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const metric = (metrics, name) => metrics.metrics.find(entry => entry.name === name)?.value ?? 0;
