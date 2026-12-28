@@ -62,7 +62,8 @@ these hashes are pseudonymous and must still be treated as private data.
 | Contact | 20 requests per hour | 3 per sender and 3 per trusted client IP per 15 minutes |
 
 Limits use fixed windows, so traffic immediately around a boundary can consume
-both adjacent windows. Malformed attempts count toward aggregate limits. Contact
+both adjacent windows. Malformed login attempts count toward the login aggregate;
+contact requests are counted after body validation and the honeypot check. Contact
 responses include `Retry-After` on HTTP 429. Aggregate and sender limits work without
 client-IP configuration and across application processes/instances.
 

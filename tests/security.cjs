@@ -258,7 +258,7 @@ test('contact blocks malformed payloads, oversized chunked bodies, cross-origin 
   const valid = contactHarness();
   assert.equal((await valid.post(contact)).status, 201);
   assert.deepEqual(valid.limits.map(call => call[0]), ['contact-sender', 'contact-global']);
-  assert.equal(valid.limits[1][2], 200);
+  assert.equal(valid.limits[1][2], 20);
   const limited = await contactHarness({ rateError: true }).post(contact);
   assert.equal(limited.status, 429);
   assert.equal(limited.headers.get('retry-after'), '60');

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     if (identity) await rateLimit('contact-client', identity, 3, 900);
     await rateLimit('contact-sender', body.sender.toLowerCase(), 3, 900);
     // A high aggregate limit remains a circuit breaker if client identity is unavailable.
-    await rateLimit('contact-global', 'contact', 200, 3600);
+    await rateLimit('contact-global', 'contact', 20, 3600);
     let user: string;
     let recipient: string;
     try {
