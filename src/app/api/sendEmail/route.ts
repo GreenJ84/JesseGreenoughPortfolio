@@ -4,6 +4,7 @@ import nodemailer from 'nodemailer';
 import { contactInput, emailAddress, ValidationError } from '../../_security/validation';
 import { boundedJson, BodyTooLargeError, UnsupportedMediaError } from '../../_security/request';
 import { clientIdentity, rateLimit, RateLimitError } from '../../_security/rateLimit';
+import { mailTransportOptions } from '../../_lib/mailTransport';
 
 export const runtime = 'nodejs';
 
@@ -30,10 +31,7 @@ export async function POST(req: NextRequest) {
     } catch { throw new Error('Mail configuration unavailable'); }
     const password = process.env.USER_PASS;
     if (!password) throw new Error('Mail configuration unavailable');
-    const transporter = nodemailer.createTransport({
-      service: 'gmail', auth: { user, pass: password },
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-    });
+    const transporter = nodemailer.createTransport(mailTransportOptions(user, password));
     try {
       const result = await transporter.sendMail({
         from: user, to: recipient, replyTo: body.sender,

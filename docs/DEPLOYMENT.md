@@ -75,7 +75,7 @@ Any cloud host that supports Node 22 and an HTTPS ingress can use the standalone
 
 Invoke `GET /api/cron/document-integrity` once per day from a scheduler that stores `CRON_SECRET` privately and sends `Authorization: Bearer <secret>`. Treat non-200 responses as failures. The endpoint records its last outcome in MongoDB; the owner Analytics page warns if it has not completed in 36 hours. The scheduler should alert independently if the application or database is unreachable, since application email alerts cannot be sent during every outage.
 
-Use `/api/health` for readiness, process/container status for liveness, and the owner Analytics page for content integrity, contact/media/alert configuration, and traffic. The contact and alert mail settings are Gmail-specific today. Confirm delivery with the [manual release review](RELEASE_REVIEW.md); configuration checks alone do not prove SMTP delivery. Vercel Speed Insights is included in the UI, but on other hosts use the platform's field performance tool if Vercel reporting is unavailable.
+Use `/api/health` for readiness, process/container status for liveness, and the owner Analytics page for content integrity, contact/media/alert configuration, and traffic. Gmail remains the default mail service; set `SMTP_HOST` and optionally `SMTP_PORT` for another SMTP provider. Confirm delivery with the [manual release review](RELEASE_REVIEW.md); configuration checks alone do not prove SMTP delivery. Vercel Speed Insights is included in the UI, but on other hosts use the platform's field performance tool if Vercel reporting is unavailable.
 
 ## Troubleshooting first deployment
 

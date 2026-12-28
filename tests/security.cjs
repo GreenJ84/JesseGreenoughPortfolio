@@ -5,6 +5,15 @@ const crypto = require('node:crypto');
 const validation = loadSource()('src/app/_security/validation.ts');
 const query = loadSource()('src/app/_security/query.ts');
 const config = { JWT_SECRET: 'a'.repeat(64), ADMIN_USERNAME: 'owner', ADMIN_PASSWORD: 'a-long-test-password', NODE_ENV: 'test' };
+
+test('mail transport keeps Gmail default and accepts bounded custom SMTP settings', () => {
+  const gmail = loadSource()('src/app/_lib/mailTransport.ts').mailTransportOptions('sender@example.com', 'secret');
+  assert.equal(gmail.service, 'gmail');
+  const custom = loadSource({}, { SMTP_HOST: 'smtp.example.com', SMTP_PORT: '465' })('src/app/_lib/mailTransport.ts').mailTransportOptions('sender@example.com', 'secret');
+  assert.equal(custom.host, 'smtp.example.com');
+  assert.equal(custom.secure, true);
+  assert.throws(() => loadSource({}, { SMTP_HOST: 'bad host' })('src/app/_lib/mailTransport.ts').mailTransportOptions('sender@example.com', 'secret'));
+});
 const validProject = { title: 'Portfolio', priority: 1, date: '2025', brief: 'Summary', description: 'Description', image: '/assets/image.png', deployed_url: '', github_url: 'https://github.com/example/project', categories: ['web'], key_techs: ['TypeScript'] };
 const validEducation = { title: 'Degree', brief: 'College', description: '', logo: '', url: '', start_date: '2024-01-01', details: [] };
 const validCertification = { title: 'Certificate', brief: 'Issuer', priority: 1, date: '2025', description: 'Description', image: '', verificationUrl: '', techs: [] };

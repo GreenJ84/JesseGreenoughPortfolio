@@ -2,6 +2,7 @@ import 'server-only';
 import { DB } from '../_utils/Database';
 import { emailAddress } from '../_security/validation';
 import nodemailer from 'nodemailer';
+import { mailTransportOptions } from '../_lib/mailTransport';
 interface Alert { _id: string; kind: 'login-failures' | 'passkey-failures' | 'contact-delivery' | 'document-integrity'; count: number; firstAt: Date; lastAt: Date; deliveryFailedAt?: Date }
 const alerts = DB.collection<Alert>('adminOperationalAlerts');
 export async function recordAlert(kind: Alert['kind'], threshold = 5) {
@@ -14,7 +15,7 @@ export async function recordAlert(kind: Alert['kind'], threshold = 5) {
     const sender = process.env.USER_EMAIL && emailAddress(process.env.USER_EMAIL);
     const password = process.env.USER_PASS;
     if (!recipient || !sender || !password) return;
-    const transport = nodemailer.createTransport({ service: 'gmail', auth: { user: sender, pass: password }, connectionTimeout: 5000, socketTimeout: 5000 });
+    const transport = nodemailer.createTransport(mailTransportOptions(sender, password));
     try { await transport.sendMail({ from: sender, to: recipient, subject: `Portfolio admin alert: ${kind}`, text: `${kind} reached ${threshold} events in one hour. Review the owner analytics page.` }); }
     catch (error) {
       await alerts.updateOne({ _id: `${hour}:${kind}` }, { $set: { deliveryFailedAt: new Date() } });

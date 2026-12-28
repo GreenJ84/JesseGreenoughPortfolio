@@ -13,8 +13,9 @@ source control. The application uses these variable names:
 | `ADMIN_USERNAME` | Nonempty administrator username, at most 200 characters. |
 | `ADMIN_PASSWORD` | Unique password of 16–1024 characters. |
 | `DB_CONN_STRING` | Required in production. Development retains the local MongoDB fallback. |
-| `USER_EMAIL` | Single Gmail sender address. |
-| `USER_PASS` | Gmail application password. |
+| `USER_EMAIL` | Single sender address. Gmail is the default transport. |
+| `USER_PASS` | Gmail application password or the selected SMTP provider password. |
+| `SMTP_HOST` / `SMTP_PORT` | Optional custom SMTP server and port; 587 by default, or 465 for implicit TLS. |
 | `CONTACT_EMAIL` | Single recipient address for contact messages. |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary tenant identifier for admin media and any additional optimized images. |
 | `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Server-side credentials for admin media. |
