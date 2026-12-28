@@ -115,7 +115,7 @@ jobs:
           output: test-results/container-vulnerabilities.json
           exit-code: '0'
       # Keep the full report even when the policy step rejects a finding.
-      - name: Gate unreviewed and fixable severe findings
+      - name: Reject high and critical container findings
         run: node scripts/check-container-vulnerabilities.cjs
       - name: Upload browser, performance, and container evidence
         if: always()

@@ -105,12 +105,10 @@ Implementation reference: [MongoDB TTL indexes](https://www.mongodb.com/docs/man
 
 ## Response and image configuration
 
-The container runtime uses a pinned distroless digest. CI checks the registry
-digest and scans the final image on every run. The current Debian 13 glibc
-finding [CVE-2026-146838](https://security-tracker.debian.org/tracker/CVE-2026-146838) has no fixed package in that image; its documented
-CP1255 exposure requires the `yi_US` locale. The runtime pins `C.UTF-8`, and
-the scan policy rejects this exception if a fixed package appears or that
-locale pin is removed. Review the full scan artifact on each image refresh.
+The container runtime uses a pinned minimal Wolfi Node image. CI checks both
+base image digests and scans the final image on every run. High and critical
+findings fail the build without exceptions. Review the full scan artifact on
+each image refresh; the runtime image is separate from Vercel's managed runtime.
 
 Pages and APIs receive a CSP, framing denial, content-type protection, a conservative
 referrer policy, disabled camera/microphone/geolocation/payment permissions, and

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Pin the current multi-platform index. Refresh and rescan this digest when the
 # official Node tag is rebuilt with Debian security updates.
-FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -20,9 +20,9 @@ RUN --mount=type=secret,id=build_env,target=/app/.env.local,required=true \
     find .next/standalone -type f -name '.env*' -delete && \
     rm -rf .next/standalone/src
 
-# The runtime needs Node and the standalone output, not npm or a shell. Pin its
-# multi-platform index separately from the build image and scan the final image.
-FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533 AS runner
+# The minimal Wolfi runtime supplies Node without npm or a shell. Its patched
+# libc avoids the unfixed Debian glibc finding; scan the final image in CI.
+FROM cgr.dev/chainguard/node:latest@sha256:707831aeb4f176a0acc04436a846375386fed235be646d51828ba1cce53afa52 AS runner
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
@@ -36,5 +36,5 @@ COPY --from=builder --chown=65532:65532 /app/public ./public
 USER 65532:65532
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+    CMD ["/usr/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
 CMD ["server.js"]
