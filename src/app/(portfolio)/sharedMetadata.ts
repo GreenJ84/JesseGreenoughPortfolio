@@ -1,7 +1,14 @@
 import type { Metadata } from 'next';
 import portrait from './portrait.json';
 
-export const APP_URL = 'https://jesse-greenough-portfolio.vercel.app';
+const configuredSite = process.env.PORTFOLIO_SITE_URL?.trim();
+const defaultSite = 'https://jesse-greenough-portfolio.vercel.app';
+function siteOrigin(value: string) {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.origin !== value || url.username || url.password) throw new Error('PORTFOLIO_SITE_URL must be a bare HTTPS origin');
+  return url.origin;
+}
+export const APP_URL = siteOrigin(configuredSite || defaultSite);
 
 const PORTRAIT = portrait.url;
 

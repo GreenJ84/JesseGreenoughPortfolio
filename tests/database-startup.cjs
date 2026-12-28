@@ -77,3 +77,9 @@ test('configured production import creates no connection or migration activity',
   const runtime = databaseRuntime({ NODE_ENV: 'production', DB_CONN_STRING: 'mongodb://example.test:27017' });
   assert.equal(runtime.load().DB.client.uri, 'mongodb://example.test:27017');
 });
+
+test('fork may explicitly select a safe database name without silently changing URI target', () => {
+  assert.equal(databaseRuntime({ NODE_ENV: 'production', VERCEL_ENV: 'production', DB_CONN_STRING: 'mongodb://example.test:27017/AnotherPortfolio', PORTFOLIO_DB_NAME: 'AnotherPortfolio' }).load().DB.name, 'AnotherPortfolio');
+  assert.throws(() => databaseRuntime({ NODE_ENV: 'production', DB_CONN_STRING: 'mongodb://example.test:27017/PersonalPortfolio', PORTFOLIO_DB_NAME: 'AnotherPortfolio' }).load(), /must match/);
+  assert.throws(() => databaseRuntime({ NODE_ENV: 'production', DB_CONN_STRING: 'mongodb://example.test:27017', PORTFOLIO_DB_NAME: 'bad.name' }).load(), /unsupported/);
+});
