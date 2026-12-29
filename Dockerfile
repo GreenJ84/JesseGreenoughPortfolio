@@ -22,7 +22,7 @@ RUN --mount=type=secret,id=build_env,target=/app/.env.local,required=true \
 
 # The minimal Wolfi runtime supplies Node without npm or a shell. Its patched
 # libc avoids the unfixed Debian glibc finding; scan the final image in CI.
-FROM cgr.dev/chainguard/node:latest@sha256:707831aeb4f176a0acc04436a846375386fed235be646d51828ba1cce53afa52 AS runner
+FROM cgr.dev/chainguard/node:latest@sha256:97f41c37a536f36b4c0690d315338f62ec3eb2c79e119567389150faaeea7b5b AS runner
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
