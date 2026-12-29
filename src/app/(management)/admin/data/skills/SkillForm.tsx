@@ -12,12 +12,14 @@ import css from '../_components/DataPage.module.css';
 
 export default function SkillForm({ initial, onClose, onSaved }: { initial?: Skill; onClose: () => void; onSaved: () => Promise<void> }) {
   const [form, setForm] = useState<Skill>(initial ?? { category: 'languages', title: '', name: '', brief: '', iconKey: 'Rust', rating: 3, sortOrder: 0, visible: true });
+  const [ratingDraft, setRatingDraft] = useState(String(form.rating));
+  const [orderDraft, setOrderDraft] = useState(String(form.sortOrder));
   const [jsonMode, setJsonMode] = useState(false);
   const mutation = useFormMutation();
   const save = async () => { if (!jsonMode) await mutation.run('save', () => saveSkill(form), onSaved); };
   const remove = async (id: string) => mutation.run('delete', () => deleteSkill(id), onSaved);
   return <form className={css.dataForm} action={save}>
-    <ResourceJsonImport value={form} validate={skillInput} onApply={setForm} onModeChange={setJsonMode} />
+    <ResourceJsonImport value={form} validate={skillInput} onApply={value => { setForm(value); setRatingDraft(String(value.rating)); setOrderDraft(String(value.sortOrder)); }} onModeChange={setJsonMode} />
     <fieldset hidden={jsonMode} disabled={mutation.pending} className={css.formFields}>
       <label className={css.formLabel}>Name*
         <input className={css.formInput} value={form.title} onChange={event => setForm({ ...form, title: event.target.value, name: event.target.value })} required maxLength={100} />
@@ -26,10 +28,10 @@ export default function SkillForm({ initial, onClose, onSaved }: { initial?: Ski
         <select className={css.formInput} value={form.category} onChange={event => setForm({ ...form, category: event.target.value })}>{skillCategories.map(category => <option key={category} value={category}>{category.replaceAll('_', ' ')}</option>)}</select>
       </label>
       <label className={css.formLabel}>Rating (1 = have used, 5 = expert)*
-        <input className={css.formInput} type="number" min={1} max={5} step={1} value={form.rating} onChange={event => setForm({ ...form, rating: Number(event.target.value) })} required />
+        <input className={css.formInput} type="number" min={1} max={5} step={1} value={ratingDraft} onChange={event => { const value = event.target.value; setRatingDraft(value); if (value !== '') setForm(previous => ({ ...previous, rating: Number(value) })); }} required />
       </label>
       <label className={css.formLabel}>Display order*
-        <input className={css.formInput} type="number" min={0} max={10000} step={1} value={form.sortOrder} onChange={event => setForm({ ...form, sortOrder: Number(event.target.value) })} required />
+        <input className={css.formInput} type="number" min={0} max={10000} step={1} value={orderDraft} onChange={event => { const value = event.target.value; setOrderDraft(value); if (value !== '') setForm(previous => ({ ...previous, sortOrder: Number(value) })); }} required />
       </label>
       <label className={css.formLabel}>Icon*
         <select className={css.formInput} value={form.iconKey} onChange={event => setForm({ ...form, iconKey: event.target.value })}>{skillIconKeys.map(key => <option key={key} value={key}>{key}</option>)}</select>
