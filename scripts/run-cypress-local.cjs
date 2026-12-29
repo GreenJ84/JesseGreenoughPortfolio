@@ -70,6 +70,8 @@ async function main() {
       ADMIN_USERNAME: 'ci-admin', ADMIN_PASSWORD: 'ci-only-fixture-password',
       NEXT_TELEMETRY_DISABLED: '1', PORT: String(appPort), HOSTNAME: '127.0.0.1',
     };
+    const full = process.argv.includes('--full');
+    const ownerBase = `http://localhost:${appPort}`;
     for (let attempt = 0; attempt < 30; attempt++) {
       if (interrupted) throw new Error('Interrupted');
       try { if (docker(['exec', name, 'mongosh', '--quiet', '--eval', 'db.adminCommand({ping:1}).ok']) === '1') break; }
@@ -77,12 +79,20 @@ async function main() {
       if (attempt === 29) throw new Error('Disposable MongoDB did not become ready');
       await delay(500);
     }
+    if (full) {
+      await run('npm', ['run', 'typecheck'], env);
+      await run('npm', ['run', 'lint'], env);
+      await run('npm', ['test'], env);
+    }
     await run('npm', ['run', 'build'], env);
     await run('node', ['scripts/check-fixture-seeding.cjs'], env);
     await run('node', ['scripts/seed-ci-portfolio.cjs'], env);
     mkdirSync(path.dirname(logFile), { recursive: true });
     const log = createWriteStream(logFile);
-    app = spawn('node', ['scripts/start-standalone.cjs'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    // Production-mode Next permits HTTP passkeys only for the CI fixture.
+    // This process is still bound to the container and random local app port.
+    const serverEnv = full ? { ...env, GITHUB_ACTIONS: 'true', ADMIN_PASSKEY_ORIGIN: ownerBase, ADMIN_PASSKEY_RP_ID: 'localhost' } : env;
+    app = spawn('node', ['scripts/start-standalone.cjs'], { cwd: root, env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'] });
     app.stdout.pipe(log);
     app.stderr.pipe(log);
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -94,9 +104,20 @@ async function main() {
       await delay(500);
     }
     await run('node', ['scripts/smoke-deployment.cjs'], { ...env, SMOKE_BASE_URL: env.CYPRESS_BASE_URL });
+    if (full) {
+      for (const script of ['scripts/check-seo.cjs', 'scripts/check-accessibility.cjs', 'scripts/check-portfolio-browser.cjs']) {
+        await run('node', [script], { ...env, SMOKE_BASE_URL: env.CYPRESS_BASE_URL });
+      }
+    }
     if (!process.argv.includes('--owner-only')) await run('npm', ['run', 'cypress'], env);
-    if (process.argv.includes('--owner') || process.argv.includes('--owner-only')) {
-      await run('node', ['scripts/check-admin-browser.cjs'], { ...env, SMOKE_BASE_URL: `http://localhost:${appPort}` });
+    if (full || process.argv.includes('--owner') || process.argv.includes('--owner-only')) {
+      await run('node', ['scripts/check-admin-browser.cjs'], { ...env, SMOKE_BASE_URL: ownerBase });
+    }
+    if (full) {
+      await run('node', ['scripts/check-passkey-browser.cjs'], { ...env, GITHUB_ACTIONS: 'true', SMOKE_BASE_URL: ownerBase, ADMIN_PASSKEY_ORIGIN: ownerBase, ADMIN_PASSKEY_RP_ID: 'localhost' });
+      await run('npm', ['run', 'perf:browser'], { ...env, PERF_BASE_URL: env.CYPRESS_BASE_URL, PERF_RUNS: '3', PERF_ROUTES: '/,/skills,/projects', PERF_OUTPUT: 'test-results/performance.json' });
+      await run('node', ['scripts/compare-performance.cjs'], env);
+      await run('node', ['scripts/measure-db-queries.cjs'], env);
     }
   } catch (error) {
     if (app && existsSync(logFile)) console.error(readFileSync(logFile, 'utf8').slice(-4000));
