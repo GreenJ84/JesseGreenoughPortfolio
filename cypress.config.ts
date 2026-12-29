@@ -1,9 +1,12 @@
 import { defineConfig } from 'cypress';
+import { readFileSync } from 'node:fs';
 
 const baseUrl = process.env.CYPRESS_BASE_URL || 'http://localhost:3000';
 const target = new URL(baseUrl);
 const uri = process.env.DB_CONN_STRING || '';
 const mongoPort = /^mongodb:\/\/(?:localhost|127\.0\.0\.1):(\d{4,5})(?:\/|\?|$)/.exec(uri)?.[1];
+const { marker } = JSON.parse(readFileSync('test-results/cypress/fixture.json', 'utf8')) as { marker: string };
+if (!/^[0-9a-f-]{36}$/.test(marker)) throw new Error('Cypress fixture marker is missing or invalid');
 
 // These tests exercise owner writes. Never point the runner at a remote site or DB.
 if (process.env.PORTFOLIO_CI_FIXTURE !== '1' || target.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(target.hostname) || !mongoPort) {

@@ -1,4 +1,14 @@
 describe('Owner resource management on a disposable fixture', () => {
+  beforeEach(() => {
+    // Read through the app before any login creates a session or mutates data.
+    cy.readFile('test-results/cypress/fixture.json').then(({ marker }: { marker: string }) => {
+      cy.request('/api/projects?type=all').then(({ body }) => {
+        expect(body).to.be.an('array');
+        expect(body.some((project: { fixtureMarker?: string }) => project.fixtureMarker === marker)).to.eq(true);
+      });
+    });
+  });
+
   it('blocks anonymous access', () => {
     cy.visit('/admin/data/projects');
     cy.location('pathname').should('eq', '/admin/login');

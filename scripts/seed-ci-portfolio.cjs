@@ -1,8 +1,9 @@
 // Seed canonical resources only in a disposable loopback MongoDB instance.
 // Manual resource migration is separate; local runs need an isolated port.
 const { MongoClient, ObjectId, Binary } = require('mongodb');
-const { readFileSync } = require('node:fs');
-const { createHash } = require('node:crypto');
+const { readFileSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
+const { createHash, randomUUID } = require('node:crypto');
+const path = require('node:path');
 const sharp = require('sharp');
 
 if (process.env.PORTFOLIO_CI_FIXTURE !== '1') throw new Error('The portfolio fixture requires PORTFOLIO_CI_FIXTURE=1');
@@ -13,6 +14,10 @@ if (process.env.GITHUB_ACTIONS !== 'true' && (process.env.PORTFOLIO_LOCAL_FIXTUR
   throw new Error('Local fixture seeding requires PORTFOLIO_LOCAL_FIXTURE=1 and a nondefault MongoDB port');
 }
 const id = suffix => new ObjectId(`0000000000000000000000${suffix}`);
+const markerFile = path.resolve('test-results/cypress/fixture.json');
+// A stale marker must never authorize browser writes after a failed seed.
+rmSync(markerFile, { force: true });
+const marker = randomUUID();
 const project = (suffix, title, technology) => ({
   _id: id(suffix), title, brief: `${technology} backend project with accessible interfaces and secure service boundaries.`,
   description: `Implementation details for ${title}: validation, reliability, and deployment decisions.`,
@@ -28,7 +33,7 @@ const project = (suffix, title, technology) => ({
       throw new Error('Refusing to seed a non-empty portfolio database');
     }
     await db.collection('project').insertMany([
-      project('01', 'Rust Service', 'Rust'), project('02', 'TypeScript Platform', 'TypeScript'), project('03', 'Python Automation', 'Python'),
+      { ...project('01', 'Rust Service', 'Rust'), fixtureMarker: marker }, project('02', 'TypeScript Platform', 'TypeScript'), project('03', 'Python Automation', 'Python'),
     ]);
     await db.collection('certification').insertOne({ _id: id('04'), title: 'SecurityX', brief: 'CompTIA', image: '/assets/load_icon.svg', description: 'Advanced security', priority: 1, date: '2026', verificationUrl: 'https://example.com', techs: ['Security'] });
     await db.collection('education').insertOne({ _id: id('05'), title: 'M.S. Cybersecurity', brief: 'WGU', logo: '/assets/load_icon.svg', description: 'Cybersecurity and Information Assurance', url: 'https://example.com', start_date: new Date('2025-01-01T00:00:00Z'), end_date: new Date('2025-10-31T00:00:00Z'), details: ['Security'] });
@@ -42,6 +47,8 @@ const project = (suffix, title, technology) => ({
       { _id: id('08'), title: 'Rust', name: 'Rust', brief: '', iconKey: 'Rust', category: 'languages', rating: 4, sortOrder: 0, visible: true, normalizedName: 'rust' },
       { _id: id('09'), title: 'TypeScript', name: 'TypeScript', brief: '', iconKey: 'TypeScript', category: 'languages', rating: 5, sortOrder: 1, visible: true, normalizedName: 'typescript' },
     ]);
+    mkdirSync(path.dirname(markerFile), { recursive: true });
+    writeFileSync(markerFile, JSON.stringify({ marker }), { mode: 0o600 });
     console.log('Seeded disposable CI portfolio fixture');
   } finally { await client.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
