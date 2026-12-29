@@ -16,9 +16,9 @@ describe('Owner skill visibility on a disposable fixture', () => {
       cy.contains('label', 'Visibility').find('select').select('false');
       cy.contains('button', /^Create$/).click();
     });
-    cy.get(`button[aria-label="Edit ${title}"]`).should('contain.text', 'Hidden');
+    cy.get(`button[aria-label="Edit ${title}"]`).should('contain.text', '2/5').and('contain.text', 'Hidden').and('contain.text', 'order 30');
     cy.reload();
-    cy.get(`button[aria-label="Edit ${title}"]`).should('exist');
+    cy.get(`button[aria-label="Edit ${title}"]`).should('contain.text', 'order 30');
     cy.visit('/skills');
     cy.contains(title).should('not.exist');
 
@@ -31,9 +31,9 @@ describe('Owner skill visibility on a disposable fixture', () => {
       cy.contains('label', 'Visibility').find('select').select('true');
       cy.contains('button', /^Save$/).click();
     });
-    cy.get(`button[aria-label="Edit ${updated}"]`).should('contain.text', '4/5').and('contain.text', 'Visible');
+    cy.get(`button[aria-label="Edit ${updated}"]`).should('contain.text', '4/5').and('contain.text', 'Visible').and('contain.text', 'order 30');
     cy.reload();
-    cy.get(`button[aria-label="Edit ${updated}"]`).should('exist');
+    cy.get(`button[aria-label="Edit ${updated}"]`).should('contain.text', 'order 30');
     cy.visit('/skills');
     cy.contains(updated).should('be.visible');
 
