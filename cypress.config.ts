@@ -1,41 +1,29 @@
-/** @format */
+import { defineConfig } from 'cypress';
 
-import { defineConfig } from "cypress";
+const baseUrl = process.env.CYPRESS_BASE_URL || 'http://localhost:3000';
+const target = new URL(baseUrl);
+const uri = process.env.DB_CONN_STRING || '';
+const mongoPort = /^mongodb:\/\/(?:localhost|127\.0\.0\.1):(\d{4,5})(?:\/|\?|$)/.exec(uri)?.[1];
+
+// These tests exercise owner writes. Never point the runner at a remote site or DB.
+if (process.env.PORTFOLIO_CI_FIXTURE !== '1' || target.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(target.hostname) || !mongoPort) {
+  throw new Error('Cypress requires a loopback app and disposable MongoDB fixture');
+}
+if (process.env.GITHUB_ACTIONS !== 'true' && (process.env.PORTFOLIO_LOCAL_FIXTURE !== '1' || mongoPort === '27017')) {
+  throw new Error('Local Cypress runs require PORTFOLIO_LOCAL_FIXTURE=1 and a nondefault MongoDB port');
+}
 
 export default defineConfig({
   defaultCommandTimeout: 10000,
-  requestTimeout: 5000,
-  responseTimeout: 5000,
-  pageLoadTimeout: 10000,
+  pageLoadTimeout: 15000,
   video: true,
-  fileServerFolder: "src/",
-  videosFolder: "cypress/videos",
-  screenshotsFolder: "cypress/screenshots",
-  fixturesFolder: "cypress/fixtures",
-  chromeWebSecurity: false,
-  expose: {
-    // Full spectrum of viewports for testing
-    FULL_SPECTRUM: false,
-    // Layout tests to run across all pages
-    ALL_PAGE: false,
-  },
-  numTestsKeptInMemory: 5,
+  videosFolder: 'test-results/cypress/videos',
+  screenshotsFolder: 'test-results/cypress/screenshots',
   e2e: {
-    setupNodeEvents() {
-      // implement node event listeners here
-    },
-    baseUrl: "http://localhost:3000/",
-    specPattern: "src/cypress/e2e/**/*.cy.{ts,tsx}",
-    excludeSpecPattern: "src/cypress/e2e/examples/*.cy.{ts,tsx}",
-    supportFile: "src/cypress/support/e2e.ts",
-    slowTestThreshold: 10000,
-    testIsolation: false,
+    baseUrl,
+    specPattern: 'src/cypress/e2e/**/*.cy.ts',
+    supportFile: 'src/cypress/support/e2e.ts',
+    testIsolation: true,
+    setupNodeEvents() {},
   },
-  component: {
-    devServer: {
-      framework: "next",
-      bundler: "webpack",
-    },
-  },
-  watchForFileChanges: false,
 });

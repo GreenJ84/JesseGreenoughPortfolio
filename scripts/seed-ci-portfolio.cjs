@@ -1,17 +1,17 @@
-// Seed canonical resources only for the public-route browser/performance job.
-// Manual resource migration is separate from CI. This fixture is used only
-// for app, browser, accessibility, and performance verification in CI.
+// Seed canonical resources only in a disposable loopback MongoDB instance.
+// Manual resource migration is separate; local runs need an isolated port.
 const { MongoClient, ObjectId, Binary } = require('mongodb');
 const { readFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
 const sharp = require('sharp');
 
-if (process.env.GITHUB_ACTIONS !== 'true' || process.env.PORTFOLIO_CI_FIXTURE !== '1') {
-  throw new Error('The portfolio fixture may run only in the CI MongoDB service');
-}
+if (process.env.PORTFOLIO_CI_FIXTURE !== '1') throw new Error('The portfolio fixture requires PORTFOLIO_CI_FIXTURE=1');
 const uri = process.env.DB_CONN_STRING || '';
 const port = process.env.PORTFOLIO_CI_MONGO_PORT || '27017';
 if (!/^\d{4,5}$/.test(port) || !new RegExp(`^mongodb://(?:127\\.0\\.0\\.1|localhost):${port}(?:/|\\?|$)`).test(uri)) throw new Error('CI fixture requires loopback MongoDB');
+if (process.env.GITHUB_ACTIONS !== 'true' && (process.env.PORTFOLIO_LOCAL_FIXTURE !== '1' || port === '27017')) {
+  throw new Error('Local fixture seeding requires PORTFOLIO_LOCAL_FIXTURE=1 and a nondefault MongoDB port');
+}
 const id = suffix => new ObjectId(`0000000000000000000000${suffix}`);
 const project = (suffix, title, technology) => ({
   _id: id(suffix), title, brief: `${technology} backend project with accessible interfaces and secure service boundaries.`,
