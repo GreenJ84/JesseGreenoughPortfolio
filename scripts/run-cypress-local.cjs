@@ -4,6 +4,7 @@ const { createServer } = require('node:net');
 const { randomUUID } = require('node:crypto');
 const { mkdirSync, readFileSync, existsSync, createWriteStream } = require('node:fs');
 const path = require('node:path');
+const localFixtureEnvironment = require('./local-fixture-environment.cjs');
 
 if (process.env.GITHUB_ACTIONS === 'true') throw new Error('Use the dedicated Cypress workflow job in CI');
 const root = path.resolve(__dirname, '..');
@@ -59,8 +60,7 @@ async function main() {
     if (!Number.isInteger(mongoPort) || mongoPort === 27017) throw new Error('Docker did not assign a disposable MongoDB port');
     const appPort = await freePort();
     const dbName = `PortfolioFixture_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
-    const env = {
-      ...process.env,
+    const env = localFixtureEnvironment(root, {
       PORTFOLIO_CI_FIXTURE: '1', PORTFOLIO_LOCAL_FIXTURE: '1',
       PORTFOLIO_CI_MONGO_PORT: String(mongoPort),
       DB_CONN_STRING: `mongodb://127.0.0.1:${mongoPort}/${dbName}?serverSelectionTimeoutMS=2000`,
@@ -69,7 +69,7 @@ async function main() {
       JWT_SECRET: 'ci-only-fixture-key-at-least-thirty-two-bytes-long',
       ADMIN_USERNAME: 'ci-admin', ADMIN_PASSWORD: 'ci-only-fixture-password',
       NEXT_TELEMETRY_DISABLED: '1', PORT: String(appPort), HOSTNAME: '127.0.0.1',
-    };
+    });
     const full = process.argv.includes('--full');
     const ownerBase = `http://localhost:${appPort}`;
     for (let attempt = 0; attempt < 30; attempt++) {

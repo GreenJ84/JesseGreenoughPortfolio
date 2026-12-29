@@ -10,7 +10,7 @@ Performance reports include LCP, CLS, route JavaScript transfer, an interaction 
 
 ## Run Cypress locally
 
-Use Node from `.nvmrc`, Docker, and Chrome. The local runner creates its own MongoDB container and named database, chooses loopback ports, builds the app, checks seeder rejection cases, seeds synthetic records, runs deployment smoke and Cypress, then removes the container. It refuses a remote app or database and verifies the app's fixture marker before owner writes:
+Use Node from `.nvmrc`, Docker, and Chrome. The local runner creates its own MongoDB container and named database, chooses loopback ports, builds the app, checks seeder rejection cases, seeds synthetic records, runs deployment smoke and Cypress, then removes the container. Child processes receive only the fixture settings and the system variables needed for tooling. Keys found in local `.env*` files are blanked before Next's build-time environment loading, so local migration, mail, and cloud credentials do not enter the fixture app. It refuses a remote app or database and verifies the app's fixture marker before owner writes:
 
 ```sh
 npm run test:cypress:local
