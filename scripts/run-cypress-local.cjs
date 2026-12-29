@@ -94,7 +94,10 @@ async function main() {
       await delay(500);
     }
     await run('node', ['scripts/smoke-deployment.cjs'], { ...env, SMOKE_BASE_URL: env.CYPRESS_BASE_URL });
-    await run('npm', ['run', 'cypress'], env);
+    if (!process.argv.includes('--owner-only')) await run('npm', ['run', 'cypress'], env);
+    if (process.argv.includes('--owner') || process.argv.includes('--owner-only')) {
+      await run('node', ['scripts/check-admin-browser.cjs'], { ...env, SMOKE_BASE_URL: `http://localhost:${appPort}` });
+    }
   } catch (error) {
     if (app && existsSync(logFile)) console.error(readFileSync(logFile, 'utf8').slice(-4000));
     throw error;

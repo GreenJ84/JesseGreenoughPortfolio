@@ -2,9 +2,11 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const requireDisposableBrowser = require('./require-disposable-browser.cjs');
+const verifyFixtureApp = require('./verify-fixture-app.cjs');
 const base = process.env.SMOKE_BASE_URL || 'http://localhost:3000';
 requireDisposableBrowser(base);
 (async () => {
+  await verifyFixtureApp(base);
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ baseURL: base });

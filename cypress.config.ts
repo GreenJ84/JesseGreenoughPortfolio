@@ -22,7 +22,7 @@ if (process.env.GITHUB_ACTIONS !== 'true' && (process.env.PORTFOLIO_LOCAL_FIXTUR
 export default defineConfig({
   defaultCommandTimeout: 10000,
   pageLoadTimeout: 15000,
-  video: true,
+  video: process.env.PORTFOLIO_CYPRESS_VIDEO === '1',
   videosFolder: 'test-results/cypress/videos',
   screenshotsFolder: 'test-results/cypress/screenshots',
   e2e: {

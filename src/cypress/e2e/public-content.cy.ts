@@ -44,9 +44,25 @@ describe('Portfolio content', () => {
 
   it('serves the seeded resume preview and PDF links', () => {
     visitWithTheme('/resumes');
-    cy.get('img[alt="Preview of resume 1"]').should('be.visible');
-    cy.contains('a', 'Open PDF').should('have.attr', 'href').and('match', /^\/api\/documents\//);
+    cy.get('img[alt="Preview of resume 1"]').should('be.visible').should(image => {
+      expect((image[0] as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
+    });
+    cy.contains('a', 'Open PDF').invoke('attr', 'href').then(href => {
+      expect(href).to.match(/^\/api\/documents\//);
+      cy.request({ url: href!, encoding: 'binary' }).then(response => {
+        expect(response.status).to.eq(200);
+        expect(response.headers['content-type']).to.include('application/pdf');
+        expect(response.body).to.match(/^%PDF-/);
+        expect(response.body).to.include('%%EOF');
+      });
+    });
     cy.contains('a', 'Download PDF').should('have.attr', 'download');
+    cy.contains('a', 'Download PDF').invoke('attr', 'href').then(href => {
+      cy.request({ url: href!, encoding: 'binary' }).then(response => {
+        expect(response.status).to.eq(200);
+        expect(response.headers['content-disposition']).to.include('attachment');
+      });
+    });
     cy.get('button[aria-label="Previous resume"]').should('be.disabled');
   });
 });

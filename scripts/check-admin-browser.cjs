@@ -1,17 +1,24 @@
 // Runs only against CI's disposable MongoDB fixture and verifies owner-only PDF CRUD.
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 const requireDisposableBrowser = require('./require-disposable-browser.cjs');
+const verifyFixtureApp = require('./verify-fixture-app.cjs');
+const { syntheticPdf, syntheticPreview } = require('./synthetic-documents.cjs');
 
 const base = process.env.SMOKE_BASE_URL || 'http://localhost:3000';
 requireDisposableBrowser(base);
 (async () => {
+  await verifyFixtureApp(base);
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ baseURL: base });
   const page = await context.newPage();
   page.on('dialog', dialog => { void dialog.accept(); });
+  page.on('response', response => {
+    if (response.url().includes('/api/admin/documents') && response.request().method() === 'POST' && response.status() !== 201) {
+      console.error(`PDF upload returned ${response.status()} (${response.headers()['content-type'] || 'no content type'})`);
+    }
+  });
   const title = `CI Resume ${randomUUID().slice(0, 8)}`;
   const certificateTitle = `CI Certificate ${randomUUID().slice(0, 8)}`;
   let pdfId;
@@ -24,9 +31,8 @@ requireDisposableBrowser(base);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await page.waitForURL('**/admin/dashboard');
 
-    const file = Buffer.concat([readFileSync('migration/assets/resumes/JesseGreenough.React.Resume_03.pdf'), Buffer.from(`\n% CI ${randomUUID()}\n`)]);
-    const { default: sharp } = await import('sharp');
-    const preview = await sharp(readFileSync('migration/assets/resumes/JesseGreenough.React.Resume_03.png')).resize({ width: 900 }).jpeg({ quality: 70 }).toBuffer();
+    const file = syntheticPdf(randomUUID());
+    const preview = await syntheticPreview('jpeg');
 
     // A list refresh started before an upload must not erase the new selection.
     let releaseRefresh;
@@ -45,7 +51,7 @@ requireDisposableBrowser(base);
     await page.getByRole('button', { name: '+ New resume' }).click();
     await refreshStarted;
     const raceForm = page.getByRole('dialog');
-    await raceForm.getByLabel('Upload PDF').setInputFiles({ name: 'ci-race.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([file, Buffer.from(`\n% race ${randomUUID()}\n`)]) });
+    await raceForm.getByLabel('Upload PDF').setInputFiles({ name: 'ci-race.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(randomUUID()) });
     const raceSelect = raceForm.getByLabel('Choose an uploaded PDF');
     try { await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] select')].some(select => select.value && [...select.options].some(option => option.value === select.value)), undefined, { timeout: 15000 }); }
     catch { throw new Error(`PDF picker upload did not select a file: ${(await raceForm.locator('[role="alert"]').allTextContents()).join('; ')}`); }
@@ -87,7 +93,7 @@ requireDisposableBrowser(base);
     await certification.waitFor({ state: 'hidden' });
 
     const replacement = await context.request.post('/api/admin/documents', { headers: { origin: base }, multipart: {
-      file: { name: 'ci-replacement.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([file, Buffer.from(`\n% replacement ${randomUUID()}\n`)]) },
+      file: { name: 'ci-replacement.pdf', mimeType: 'application/pdf', buffer: syntheticPdf(randomUUID()) },
       preview: { name: 'preview.jpg', mimeType: 'image/jpeg', buffer: preview },
     } });
     assert.equal(replacement.status(), 201);
