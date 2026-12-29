@@ -6,7 +6,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "node scripts/start-standalone.cjs",
-    "lint": "eslint src",
+    "lint": "eslint src scripts tests migration cypress.config.ts next.config.js eslint.config.mjs",
     "cypress": "cypress run --browser chrome",
     "test:cypress:local": "node scripts/run-cypress-local.cjs",
     "test:fixture": "node scripts/check-fixture-seeding.cjs",

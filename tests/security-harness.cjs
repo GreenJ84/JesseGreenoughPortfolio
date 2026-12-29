@@ -17,8 +17,8 @@ exports.loadSource = function loadSource(mocks = {}, env = {}) {
     file = file.startsWith('/') ? file : path.join(root, file);
     if (Object.hasOwn(mocks, file)) return mocks[file];
     if (cache.has(file)) return cache.get(file).exports;
-    const module = { exports: {} };
-    cache.set(file, module);
+    const loadedModule = { exports: {} };
+    cache.set(file, loadedModule);
     const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
       compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     }).outputText;
@@ -32,8 +32,8 @@ exports.loadSource = function loadSource(mocks = {}, env = {}) {
       }
       return require(name);
     }
-    vm.runInContext(`(function (require, module, exports) { ${code}\n})`, context)(requireSource, module, module.exports);
-    return module.exports;
+    vm.runInContext(`(function (require, module, exports) { ${code}\n})`, context)(requireSource, loadedModule, loadedModule.exports);
+    return loadedModule.exports;
   }
   return load;
 };

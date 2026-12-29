@@ -24,9 +24,9 @@ function transform() {
   // command cannot silently diverge from the resource schema.
   const file = readFileSync(path.join(__dirname, 'transform.ts'), 'utf8');
   const compiled = ts.transpileModule(file, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  new Function('module', 'exports', compiled)(module, module.exports);
-  return module.exports.transformLegacyRecord;
+  const loadedModule = { exports: {} };
+  new Function('module', 'exports', compiled)(loadedModule, loadedModule.exports);
+  return loadedModule.exports.transformLegacyRecord;
 }
 
 function databaseName(uri, label) {
