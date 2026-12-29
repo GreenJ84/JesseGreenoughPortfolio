@@ -58,12 +58,13 @@ async function main() {
     const mongoPort = Number(docker(['port', name, '27017/tcp']).match(/127\.0\.0\.1:(\d+)/)?.[1]);
     if (!Number.isInteger(mongoPort) || mongoPort === 27017) throw new Error('Docker did not assign a disposable MongoDB port');
     const appPort = await freePort();
+    const dbName = `PortfolioFixture_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
     const env = {
       ...process.env,
       PORTFOLIO_CI_FIXTURE: '1', PORTFOLIO_LOCAL_FIXTURE: '1',
       PORTFOLIO_CI_MONGO_PORT: String(mongoPort),
-      DB_CONN_STRING: `mongodb://127.0.0.1:${mongoPort}/?serverSelectionTimeoutMS=2000`,
-      PORTFOLIO_DB_NAME: 'PersonalPortfolio',
+      DB_CONN_STRING: `mongodb://127.0.0.1:${mongoPort}/${dbName}?serverSelectionTimeoutMS=2000`,
+      PORTFOLIO_DB_NAME: dbName,
       CYPRESS_BASE_URL: `http://127.0.0.1:${appPort}`,
       JWT_SECRET: 'ci-only-fixture-key-at-least-thirty-two-bytes-long',
       ADMIN_USERNAME: 'ci-admin', ADMIN_PASSWORD: 'ci-only-fixture-password',
@@ -77,6 +78,7 @@ async function main() {
       await delay(500);
     }
     await run('npm', ['run', 'build'], env);
+    await run('node', ['scripts/check-fixture-seeding.cjs'], env);
     await run('node', ['scripts/seed-ci-portfolio.cjs'], env);
     mkdirSync(path.dirname(logFile), { recursive: true });
     const log = createWriteStream(logFile);
@@ -91,6 +93,7 @@ async function main() {
       if (attempt === 59) throw new Error('The fixture app did not become ready');
       await delay(500);
     }
+    await run('node', ['scripts/smoke-deployment.cjs'], { ...env, SMOKE_BASE_URL: env.CYPRESS_BASE_URL });
     await run('npm', ['run', 'cypress'], env);
   } catch (error) {
     if (app && existsSync(logFile)) console.error(readFileSync(logFile, 'utf8').slice(-4000));

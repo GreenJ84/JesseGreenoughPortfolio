@@ -19,8 +19,8 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DB_CONN_STRING: mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000
-      PORTFOLIO_DB_NAME: PersonalPortfolio
+      DB_CONN_STRING: mongodb://127.0.0.1:27017/PortfolioFixture_${{ github.run_id }}_${{ github.run_attempt }}?serverSelectionTimeoutMS=2000
+      PORTFOLIO_DB_NAME: PortfolioFixture_${{ github.run_id }}_${{ github.run_attempt }}
       CYPRESS_BASE_URL: http://127.0.0.1:3000
       JWT_SECRET: ci-only-fixture-key-at-least-thirty-two-bytes-long
       ADMIN_USERNAME: ci-admin
@@ -43,6 +43,10 @@ jobs:
       # Build before seeding to keep the application independent of fixture data.
       - name: Build the standalone Next.js application
         run: npm run build
+      - name: Verify fixture rejects unsafe seeding
+        run: npm run test:fixture
+        env:
+          PORTFOLIO_CI_FIXTURE: '1'
       - name: Seed this job's disposable MongoDB service
         run: node scripts/seed-ci-portfolio.cjs
         env:
@@ -84,7 +88,8 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DB_CONN_STRING: mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000
+      DB_CONN_STRING: mongodb://127.0.0.1:27017/PortfolioFixture_${{ github.run_id }}_${{ github.run_attempt }}?serverSelectionTimeoutMS=2000
+      PORTFOLIO_DB_NAME: PortfolioFixture_${{ github.run_id }}_${{ github.run_attempt }}
       JWT_SECRET: ci-only-fixture-key-at-least-thirty-two-bytes-long
       ADMIN_USERNAME: ci-admin
       ADMIN_PASSWORD: ci-only-fixture-password
@@ -150,15 +155,16 @@ jobs:
         run: |
           build_env="$RUNNER_TEMP/portfolio-container-build.env"
           trap 'rm -f "$build_env"' EXIT
-          printf 'DB_CONN_STRING=%s\nJWT_SECRET=%s\nADMIN_USERNAME=%s\nADMIN_PASSWORD=%s\n' \
-            "$DB_CONN_STRING" "$JWT_SECRET" "$ADMIN_USERNAME" "$ADMIN_PASSWORD" > "$build_env"
+          printf 'DB_CONN_STRING=%s\nPORTFOLIO_DB_NAME=%s\nJWT_SECRET=%s\nADMIN_USERNAME=%s\nADMIN_PASSWORD=%s\n' \
+            "$DB_CONN_STRING" "$PORTFOLIO_DB_NAME" "$JWT_SECRET" "$ADMIN_USERNAME" "$ADMIN_PASSWORD" > "$build_env"
           chmod 600 "$build_env"
           docker build --network=host --secret "id=build_env,src=$build_env" -t "portfolio-ci:${{ github.sha }}" .
       - name: Smoke the final container
         run: |
           docker run -d --name portfolio-ci-smoke -p 3100:3000 \
             --add-host=host.docker.internal:host-gateway \
-            -e DB_CONN_STRING=mongodb://host.docker.internal:27017 \
+            -e DB_CONN_STRING="mongodb://host.docker.internal:27017/$PORTFOLIO_DB_NAME" \
+            -e PORTFOLIO_DB_NAME="$PORTFOLIO_DB_NAME" \
             -e JWT_SECRET="$JWT_SECRET" -e ADMIN_USERNAME="$ADMIN_USERNAME" -e ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             "portfolio-ci:${{ github.sha }}"
           trap 'docker rm -f portfolio-ci-smoke >/dev/null 2>&1 || true' EXIT

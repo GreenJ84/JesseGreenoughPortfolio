@@ -2,10 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { performance } = require('node:perf_hooks');
 const { MongoClient } = require('mongodb');
+const fixtureDatabase = require('./fixture-database.cjs');
 const uri = process.env.DB_CONN_STRING || '';
-if (!/^mongodb:\/\/(?:127\.0\.0\.1|localhost):\d{4,5}(?:\/|\?|$)/.test(uri)) throw new Error('DB timing requires local MongoDB');
-const databaseName = new URL(uri).pathname.slice(1) || 'PersonalPortfolio';
-if (databaseName !== 'PersonalPortfolio') throw new Error('DB timing requires the CI portfolio fixture');
+const databaseName = fixtureDatabase(uri, process.env.PORTFOLIO_DB_NAME || '', process.env.PORTFOLIO_CI_MONGO_PORT || '27017', process.env.GITHUB_ACTIONS === 'true');
 const percentile = (values, fraction) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * fraction) - 1];
 (async () => {
   const client = new MongoClient(uri);

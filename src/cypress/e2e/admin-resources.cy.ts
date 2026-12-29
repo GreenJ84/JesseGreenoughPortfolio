@@ -41,7 +41,7 @@ describe('Owner resource management on a disposable fixture', () => {
         description: 'A project created and removed by the isolated Cypress suite.',
         image: '/projectImages/myPortfolio.png',
         deployed_url: '',
-        github_url: 'https://github.com/GreenJ84',
+        github_url: 'https://github.com/example',
         categories: ['Backend'],
         key_techs: ['Rust'],
       }), { parseSpecialCharSequences: false });

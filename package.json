@@ -9,6 +9,7 @@
     "lint": "eslint src",
     "cypress": "cypress run --browser chrome",
     "test:cypress:local": "node scripts/run-cypress-local.cjs",
+    "test:fixture": "node scripts/check-fixture-seeding.cjs",
     "cypress:open": "cypress open",
     "typecheck": "tsc --noEmit --incremental false && tsc --noEmit --incremental false -p tsconfig.test.json",
     "test:startup": "node --test tests/database-startup.cjs",
